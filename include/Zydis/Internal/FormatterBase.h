@@ -155,13 +155,12 @@ extern "C" {
 #define ZYDIS_BUFFER_APPEND(buffer, name) \
     if ((buffer)->is_token_list) \
     { \
-        ZYAN_CHECK(ZydisFormatterBufferAppendPredefined(buffer, TOK_ ## name)); \
+        ZYAN_CHECK(ZydisFormatterBufferAppendPredefined(buffer, TOK_ ## name, \
+            ZYDIS_LETTER_CASE_DEFAULT)); \
     } else \
     { \
         ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, (const ZydisShortString*)&STR_DATA_ ## name)); \
     }
-
-// TODO: Implement `letter_case` for predefined tokens
 
 /**
  * Appends a string (`STR_`-prefix) or a predefined token-list (`TOK_`-prefix).
@@ -173,7 +172,7 @@ extern "C" {
 #define ZYDIS_BUFFER_APPEND_CASE(buffer, name, letter_case) \
     if ((buffer)->is_token_list) \
     { \
-        ZYAN_CHECK(ZydisFormatterBufferAppendPredefined(buffer, TOK_ ## name)); \
+        ZYAN_CHECK(ZydisFormatterBufferAppendPredefined(buffer, TOK_ ## name, letter_case)); \
     } else \
     { \
         ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, (const ZydisShortString*)&STR_DATA_ ## name, letter_case)); \
@@ -213,8 +212,9 @@ typedef struct ZydisPredefinedToken_
 /**
  * Appends a predefined token-list to the `buffer`.
  *
- * @param   buffer  A pointer to the `ZydisFormatterBuffer` struct.
- * @param   data    A pointer to the `ZydisPredefinedToken` struct.
+ * @param   buffer      A pointer to the `ZydisFormatterBuffer` struct.
+ * @param   data        A pointer to the `ZydisPredefinedToken` struct.
+ * @param   letter_case The desired letter-case for the token strings.
  *
  * @return  A zycore status code.
  *
@@ -222,7 +222,7 @@ typedef struct ZydisPredefinedToken_
  * tokens at once.
  */
 ZYAN_INLINE ZyanStatus ZydisFormatterBufferAppendPredefined(ZydisFormatterBuffer* buffer,
-    const ZydisPredefinedToken* data)
+    const ZydisPredefinedToken* data, ZydisLetterCase letter_case)
 {
     ZYAN_ASSERT(buffer);
     ZYAN_ASSERT(data);
@@ -239,7 +239,43 @@ ZYAN_INLINE ZyanStatus ZydisFormatterBufferAppendPredefined(ZydisFormatterBuffer
     ZydisFormatterToken* const last = (ZydisFormatterToken*)buffer->string.vector.data - 1;
     last->next = (ZyanU8)len;
 
-    ZYAN_MEMCPY((ZyanU8*)buffer->string.vector.data + len, &data->data[0], data->size);
+    char* const target = (char*)buffer->string.vector.data + len;
+    ZYAN_MEMCPY(target, &data->data[0], data->size);
+
+    switch (letter_case)
+    {
+    case ZYDIS_LETTER_CASE_DEFAULT:
+        break;
+    case ZYDIS_LETTER_CASE_LOWER:
+    case ZYDIS_LETTER_CASE_UPPER:
+    {
+        // The predefined data interleaves token headers with the token strings, so the
+        // conversion walks the token list instead of casing the copied block as a whole
+        char* const end = target + data->size;
+        char* token = target;
+        while (token < end)
+        {
+            const ZyanU8 next = ((const ZydisFormatterToken*)token)->next;
+            char* s = token + sizeof(ZydisFormatterToken);
+            token = next ? (s + next) : end;
+            for (; s < token; ++s)
+            {
+                const char c = *s;
+                if ((letter_case == ZYDIS_LETTER_CASE_LOWER) && (c >= 'A') && (c <= 'Z'))
+                {
+                    *s = c | 32;
+                }
+                if ((letter_case == ZYDIS_LETTER_CASE_UPPER) && (c >= 'a') && (c <= 'z'))
+                {
+                    *s = c & ~32;
+                }
+            }
+        }
+        break;
+    }
+    default:
+        ZYAN_UNREACHABLE;
+    }
 
     const ZyanUSize delta = len + data->next;
     buffer->capacity -= delta;
