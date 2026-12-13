@@ -189,6 +189,8 @@ ZyanStatus ZydisFormatterBufferRestore(ZydisFormatterBuffer* buffer, ZyanUPointe
         buffer->capacity += delta;
         buffer->string.vector.data = (void*)state;
         ZydisFormatterToken* const token = (ZydisFormatterToken*)buffer->string.vector.data - 1;
+        // Appending the following token stored the length of this token, terminator included,
+        // in `next`.
         buffer->string.vector.size = token->next;
         buffer->string.vector.capacity = ZYAN_MIN(buffer->capacity, 255);
         token->next = 0;
