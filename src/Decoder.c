@@ -266,7 +266,7 @@ typedef enum ZydisRegisterEncoding_
  * costs about a tenth of a full decode. With a constant `size` the switch collapses into
  * straight-line stores that retire in a few cycles.
  */
-ZYAN_INLINE void ZydisZeroStruct(void* buffer, ZyanUSize size)
+ZYAN_FORCE_INLINE void ZydisZeroStruct(void* buffer, ZyanUSize size)
 {
     static const ZyanU8 zero[16] = { 0 };
     ZyanU8* bytes = (ZyanU8*)buffer;
@@ -1765,9 +1765,9 @@ static ZyanStatus ZydisDecodeOperands(const ZydisDecoder* decoder, const ZydisDe
         const ZydisOperandDetails *details = ZydisGetOperandDetails(operand);
         ZydisRegisterClass register_class = ZYDIS_REGCLASS_INVALID;
 
-        // Zeroed per operand because this size is a compile-time constant. From `-O1` up, GCC and
-        // Clang inline `ZydisZeroStruct` and fold its switch into straight-line stores. A single
-        // call before the loop has a run-time size and keeps the switch as a jump table.
+        // Zeroed per operand because this size is a compile-time constant, which lets the compiler
+        // fold the switch of the inlined `ZydisZeroStruct` into straight-line stores. A single call
+        // before the loop has a run-time size and keeps the switch as a jump table.
         ZydisZeroStruct(&operands[i], sizeof(operands[i]));
         operands[i].id = i;
         operands[i].visibility = operand->visibility;
