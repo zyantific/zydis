@@ -4551,7 +4551,7 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
         const ZyanU8 mask_rm[ZYDIS_REGKIND_MAX_VALUE + 1] =
         {
             /* INVALID */ 0,
-            /* GPR     */ (1 << 5) - 1, // TODO: 4 if APX is not enabled
+            /* GPR     */ (1 << 5) - 1,
             /* X87     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
             /* MMX     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
             /* VR      */ non_gpr_mask, // ignore `REX2.B4`
@@ -4569,7 +4569,7 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
         static const ZyanU8 mask_vvvv[ZYDIS_REGKIND_MAX_VALUE + 1] =
         {
             /* INVALID */ 0,
-            /* GPR     */ (1 << 5) - 1, // TODO: 4 if APX is not enabled
+            /* GPR     */ (1 << 5) - 1,
             /* X87     */ 0,
             /* MMX     */ 0,
             /* VR      */ (1 << 5) - 1,
