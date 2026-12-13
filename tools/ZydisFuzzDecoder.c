@@ -176,6 +176,13 @@ int ZydisFuzzTarget(ZydisStreamRead read_fn, void* stream_ctx)
         // Address translation helper.
         ZyanU64 abs_addr;
         ZydisCalcAbsoluteAddress(&instruction, op, control_block.u64, &abs_addr);
+
+        // Address translation helper with a register context. The values stay zero because the
+        // function does not branch on them.
+        ZydisRegisterContext register_context;
+        ZYAN_MEMSET(&register_context, 0, sizeof(register_context));
+        ZydisCalcAbsoluteAddressEx(&instruction, op, control_block.u64, &register_context,
+            &abs_addr);
     }
 
     // Mnemonic helpers.
