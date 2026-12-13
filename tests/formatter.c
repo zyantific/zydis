@@ -58,8 +58,8 @@ int main(void)
         {
             ZydisFormatter formatter;
             ZYAN_CHECK(ZydisFormatterInit(&formatter, style));
-            const void* callback = (const void*)SkipOperand;
-            ZYAN_CHECK(ZydisFormatterSetHook(&formatter, hooks[i], &callback));
+            ZydisFormatterFunc callback = &SkipOperand;
+            ZYAN_CHECK(ZydisFormatterSetHook(&formatter, hooks[i], (const void**)&callback));
 
             char formatted[128];
             ZYAN_CHECK(ZydisFormatterFormatInstruction(&formatter, &instruction, operands,
