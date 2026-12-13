@@ -323,9 +323,8 @@ ZyanStatus ZydisFormatterATTFormatOperandPTR(const ZydisFormatter* formatter,
     ZYAN_ASSERT(buffer);
     ZYAN_ASSERT(context);
 
-    // AT&T writes a far pointer as `$segment, $offset` (both halves carry the `$` immediate
-    // marker and are separated by a comma), unlike the Intel `segment:offset` form. Reusing the
-    // shared Intel-style printer here emitted syntax that gas/objdump reject and won't reassemble.
+    // gas expects a far pointer as two immediates, `$segment,$offset`, and rejects the Intel
+    // `segment:offset` form that the shared printer emits.
     ZYDIS_BUFFER_APPEND(buffer, IMMEDIATE);
     ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_IMMEDIATE);
     ZYDIS_STRING_APPEND_NUM_U(formatter, formatter->addr_base, &buffer->string,
