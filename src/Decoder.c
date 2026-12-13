@@ -98,6 +98,10 @@ typedef struct ZydisDecoderState_
          */
         ZyanBool has_lock;
         /**
+         * Signals, if the instruction has an operand-size override prefix (`66`).
+         */
+        ZyanBool has_osz_override;
+        /**
          * The effective prefix of group 1 (either `F2` or `F3`).
          */
         ZyanU8 group1;
@@ -546,13 +550,19 @@ static ZyanStatus ZydisDecodeVEX(ZydisDecoderContext* context,
         ZYAN_UNREACHABLE;
     }
 
-    // Map 0 is only valid for some KNC instructions
-#ifdef ZYDIS_DISABLE_KNC
-    if ((instruction->raw.vex.m_mmmm == 0) || (instruction->raw.vex.m_mmmm > 0x03))
-#else
-    if (instruction->raw.vex.m_mmmm > 0x03)
-#endif
+    switch (instruction->raw.vex.m_mmmm)
     {
+#ifndef ZYDIS_DISABLE_KNC
+    // Map 0 is only valid for some KNC instructions
+    case 0x00:
+#endif
+    case 0x01:
+    case 0x02:
+    case 0x03:
+    case 0x05:
+    case 0x07:
+        break;
+    default:
         // Invalid according to the intel documentation
         return ZYDIS_STATUS_INVALID_MAP;
     }
@@ -1329,6 +1339,7 @@ static ZyanStatus ZydisDecodeOperandRegister(const ZydisDecodedInstruction* inst
  * @param   context             A pointer to the `ZydisDecoderContext` struct.
  * @param   instruction         A pointer to the `ZydisDecodedInstruction` struct.
  * @param   operand             A pointer to the `ZydisDecodedOperand` struct.
+ * @param   type                The memory operand type.
  * @param   vidx_register_class The register-class to use as the index register-class for
  *                              instructions with `VSIB` addressing.
  *
@@ -1336,7 +1347,7 @@ static ZyanStatus ZydisDecodeOperandRegister(const ZydisDecodedInstruction* inst
  */
 static ZyanStatus ZydisDecodeOperandMemory(const ZydisDecoderContext* context,
     const ZydisDecodedInstruction* instruction, ZydisDecodedOperand* operand,
-    ZydisRegisterClass vidx_register_class)
+    ZydisMemoryOperandType type, ZydisRegisterClass vidx_register_class)
 {
     ZYAN_ASSERT(context);
     ZYAN_ASSERT(instruction);
@@ -1347,7 +1358,7 @@ static ZyanStatus ZydisDecodeOperandMemory(const ZydisDecoderContext* context,
         ((instruction->address_width == 32) || (instruction->address_width == 64))));
 
     operand->type = ZYDIS_OPERAND_TYPE_MEMORY;
-    operand->mem.type = ZYDIS_MEMOP_TYPE_MEM;
+    operand->mem.type = type;
 
     const ZyanU8 modrm_rm = instruction->raw.modrm.rm;
     ZyanU8 displacement_size = 0;
@@ -1786,6 +1797,9 @@ static ZyanStatus ZydisDecodeOperands(const ZydisDecoder* decoder, const ZydisDe
         case ZYDIS_SEMANTIC_OPTYPE_TMM:
             register_class = ZYDIS_REGCLASS_TMM;
             break;
+        case ZYDIS_SEMANTIC_OPTYPE_BSR:
+            register_class = ZYDIS_REGCLASS_BSR;
+            break;
         case ZYDIS_SEMANTIC_OPTYPE_BND:
             register_class = ZYDIS_REGCLASS_BOUND;
             break;
@@ -1868,25 +1882,26 @@ static ZyanStatus ZydisDecodeOperands(const ZydisDecoder* decoder, const ZydisDe
         case ZYDIS_SEMANTIC_OPTYPE_MEM:
             ZYAN_CHECK(
                 ZydisDecodeOperandMemory(
-                    context, instruction, &operands[i], ZYDIS_REGCLASS_INVALID));
+                    context, instruction, &operands[i], ZYDIS_MEMOP_TYPE_MEM,
+                    ZYDIS_REGCLASS_INVALID));
             break;
         case ZYDIS_SEMANTIC_OPTYPE_MEM_VSIBX:
             ZYAN_CHECK(
                 ZydisDecodeOperandMemory(
-                    context, instruction, &operands[i], ZYDIS_REGCLASS_XMM));
-            operands[i].mem.type = ZYDIS_MEMOP_TYPE_VSIB;
+                    context, instruction, &operands[i], ZYDIS_MEMOP_TYPE_VSIB,
+                    ZYDIS_REGCLASS_XMM));
             break;
         case ZYDIS_SEMANTIC_OPTYPE_MEM_VSIBY:
             ZYAN_CHECK(
                 ZydisDecodeOperandMemory(
-                    context, instruction, &operands[i], ZYDIS_REGCLASS_YMM));
-            operands[i].mem.type = ZYDIS_MEMOP_TYPE_VSIB;
+                    context, instruction, &operands[i], ZYDIS_MEMOP_TYPE_VSIB,
+                    ZYDIS_REGCLASS_YMM));
             break;
         case ZYDIS_SEMANTIC_OPTYPE_MEM_VSIBZ:
             ZYAN_CHECK(
                 ZydisDecodeOperandMemory(
-                    context, instruction, &operands[i], ZYDIS_REGCLASS_ZMM));
-            operands[i].mem.type = ZYDIS_MEMOP_TYPE_VSIB;
+                    context, instruction, &operands[i], ZYDIS_MEMOP_TYPE_VSIB,
+                    ZYDIS_REGCLASS_ZMM));
             break;
         case ZYDIS_SEMANTIC_OPTYPE_PTR:
             ZYAN_ASSERT((instruction->raw.imm[0].size == 16) ||
@@ -1897,11 +1912,10 @@ static ZyanStatus ZydisDecodeOperands(const ZydisDecoder* decoder, const ZydisDe
             operands[i].ptr.segment = (ZyanU16)instruction->raw.imm[1].value.u;
             break;
         case ZYDIS_SEMANTIC_OPTYPE_AGEN:
-            operands[i].actions = 0; // TODO: Remove after generator update
             ZYAN_CHECK(
                 ZydisDecodeOperandMemory(
-                    context, instruction, &operands[i], ZYDIS_REGCLASS_INVALID));
-            operands[i].mem.type = ZYDIS_MEMOP_TYPE_AGEN;
+                    context, instruction, &operands[i], ZYDIS_MEMOP_TYPE_AGEN,
+                    ZYDIS_REGCLASS_INVALID));
             break;
         case ZYDIS_SEMANTIC_OPTYPE_MOFFS:
             ZYAN_ASSERT(instruction->raw.disp.size);
@@ -1912,11 +1926,10 @@ static ZyanStatus ZydisDecodeOperands(const ZydisDecoder* decoder, const ZydisDe
             operands[i].mem.disp.value = instruction->raw.disp.value;
             break;
         case ZYDIS_SEMANTIC_OPTYPE_MIB:
-            operands[i].actions = 0; // TODO: Remove after generator update
             ZYAN_CHECK(
                 ZydisDecodeOperandMemory(
-                    context, instruction, &operands[i], ZYDIS_REGCLASS_INVALID));
-            operands[i].mem.type = ZYDIS_MEMOP_TYPE_MIB;
+                    context, instruction, &operands[i], ZYDIS_MEMOP_TYPE_MIB,
+                    ZYDIS_REGCLASS_INVALID));
             break;
         default:
             break;
@@ -3231,7 +3244,7 @@ static ZyanStatus ZydisCollectOptionalPrefixes(ZydisDecoderState* state,
             state->prefixes.offset_notrack = -1;
             break;
         case 0x66:
-            // context->prefixes.has_osz_override = ZYAN_TRUE;
+            state->prefixes.has_osz_override = ZYAN_TRUE;
             state->prefixes.offset_osz_override = offset;
             if (!state->prefixes.mandatory_candidate)
             {
@@ -3674,9 +3687,20 @@ static ZyanStatus ZydisNodeHandlerVEX(const ZydisDecodedInstruction* instruction
         *index = 0;
         break;
     case ZYDIS_INSTRUCTION_ENCODING_VEX:
+    {
+        // The slot order comes from the generator's VEX switch node (`switch_table_vex` in
+        // zydis-db's `datafiles/decoder_tree_nodes.json`): after the default slot, each `pp` value
+        // has six slots for maps 0, 0F, 0F38, 0F3A, 5 and 7. `ZydisDecodeVEX` rejects every other
+        // map, so the entries for maps 4 and 6 are unused.
+        static const ZyanU8 map_slot[8] =
+        {
+            0, 1, 2, 3, 0, 4, 0, 5
+        };
         ZYAN_ASSERT(instruction->attributes & ZYDIS_ATTRIB_HAS_VEX);
-        *index = instruction->raw.vex.m_mmmm + (instruction->raw.vex.pp << 2) + 1;
+        ZYAN_ASSERT(instruction->raw.vex.m_mmmm < ZYAN_ARRAY_LENGTH(map_slot));
+        *index = 1 + instruction->raw.vex.pp * 6 + map_slot[instruction->raw.vex.m_mmmm];
         break;
+    }
     default:
         ZYAN_UNREACHABLE;
     }
@@ -4523,7 +4547,8 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
             /* CONTROL */ (1 << 5) - 1,
             /* DEBUG   */ (1 << 5) - 1,
             /* MASK    */ non_gpr_mask, // ignore `REX2.R4`
-            /* BOUND   */ (1 << 4) - 1  // ignore `R4`
+            /* BOUND   */ (1 << 4) - 1, // ignore `R4`
+            /* BSR     */ non_gpr_mask  // ignore `REX2.R4`
         };
         id_reg &= mask_reg[def_reg];
 
@@ -4534,13 +4559,14 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
             /* X87     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
             /* MMX     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
             /* VR      */ non_gpr_mask, // ignore `REX2.B4`
-            /* TMM     */ (1 << 4) - 1, // ignore `X3|B4`
+            /* TMM     */ (1 << 4) - 1, // ignore `B4`, ignore VEX `X3`, reject EVEX `X3` below
             /* SEGMENT */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
             /* TEST    */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
             /* CONTROL */ (1 << 5) - 1,
             /* DEBUG   */ (1 << 5) - 1,
             /* MASK    */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
-            /* BOUND   */ (1 << 4) - 1  // ignore `X3|B4`
+            /* BOUND   */ (1 << 4) - 1, // ignore `X3|B4`
+            /* BSR     */ 0
         };
         id_rm &= (is_mod_reg ? mask_rm[def_rm] : 0xFF);
 
@@ -4557,7 +4583,8 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
             /* CONTROL */ 0,
             /* DEBUG   */ 0,
             /* MASK    */ (1 << 5) - 1,
-            /* BOUND   */ 0
+            /* BOUND   */ 0,
+            /* BSR     */ 0
         };
         id_vvvv &= mask_vvvv[def_vvvv];
     }
@@ -4582,6 +4609,15 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
         }
     }
 
+    // `EVEX.X3` does not extend a TMM register in `rm`. No palette has more than eight tiles, and the
+    // AMX-E7-EVEX and AMX-E8-EVEX exception classes (Intel ISE 319433-062) list #UD for a tile name
+    // outside the configured palette.
+    if (is_mod_reg && (def_rm == ZYDIS_REGKIND_TMM) &&
+        (instruction->encoding == ZYDIS_INSTRUCTION_ENCODING_EVEX) && context->vector_unified.X3)
+    {
+        return ZYDIS_STATUS_BAD_REGISTER;
+    }
+
     static const ZyanU8 available_regs[2][ZYDIS_REGKIND_MAX_VALUE + 1] =
     {
         // 16/32 bit mode
@@ -4597,7 +4633,8 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
             /* CONTROL */   8,
             /* DEBUG   */   8,
             /* MASK    */   8,
-            /* BOUND   */   4
+            /* BOUND   */   4,
+            /* BSR     */   1
         },
         // 64 bit mode
         {
@@ -4615,7 +4652,10 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
             // check this at runtime we just allow them.
             /* DEBUG   */   8,
             /* MASK    */   8,
-            /* BOUND   */   4
+            /* BOUND   */   4,
+            // Only BSR0 is defined. Other BSR ids, including those formed by a set `R3` or `R4`,
+            // result in undefined opcode (#UD) exceptions.
+            /* BSR     */   1
         }
     };
 
@@ -5097,6 +5137,9 @@ static ZyanStatus ZydisTreeWalkFilters(ZydisDecoderState* state,
         case ZYDIS_NODETYPE_PREFIX_GROUP1:
             index = state->prefixes.group1 ? 1 : 0;
             break;
+        case ZYDIS_NODETYPE_PREFIX_GROUP3:
+            index = state->prefixes.has_osz_override ? 1 : 0;
+            break;
         case ZYDIS_NODETYPE_MANDATORY_PREFIX:
             status = ZydisNodeHandlerMandatoryPrefix(state, &index);
             break;
@@ -5158,6 +5201,7 @@ static ZyanStatus ZydisTreeWalkFilters(ZydisDecoderState* state,
         case ZYDIS_NODETYPE_MODE_UD0_COMPAT:
             index = ZYDIS_DECODER_MODE_ACTIVE(state->decoder, ZYDIS_DECODER_MODE_UD0_COMPAT);
             break;
+#ifndef ZYDIS_DISABLE_AVX512
         case ZYDIS_NODETYPE_EVEX_ND:
             status = ZydisNodeHandlerEvexND(instruction, &index);
             break;
@@ -5167,11 +5211,15 @@ static ZyanStatus ZydisTreeWalkFilters(ZydisDecoderState* state,
         case ZYDIS_NODETYPE_EVEX_SCC:
             status = ZydisNodeHandlerEvexSCC(instruction, &index);
             break;
+#endif
         case ZYDIS_NODETYPE_REX_2:
             index = (instruction->encoding == ZYDIS_INSTRUCTION_ENCODING_REX2) ? 1 : 0;
             break;
         case ZYDIS_NODETYPE_MODE_IBHF:
             index = ZYDIS_DECODER_MODE_ACTIVE(state->decoder, ZYDIS_DECODER_MODE_IBHF);
+            break;
+        case ZYDIS_NODETYPE_MODE_PREFETCHRST:
+            index = ZYDIS_DECODER_MODE_ACTIVE(state->decoder, ZYDIS_DECODER_MODE_PREFETCHRST);
             break;
         default:
             ZYAN_UNREACHABLE;
@@ -5327,6 +5375,7 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
                 ZydisGetInstructionDefinition(instruction->encoding, ZYDIS_DT_GET_VALUE(node, 0), &definition);
             }
 
+#ifndef ZYDIS_DISABLE_AVX512
             if (instruction->encoding == ZYDIS_INSTRUCTION_ENCODING_EVEX)
             {
                 const ZydisInstructionDefinitionEVEX* evex_definition =
@@ -5346,6 +5395,7 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
                     instruction->apx.default_flags = state->context->vector_unified.vvvv;
                 }
             }
+#endif
 
             instruction->mnemonic = definition->mnemonic;
 
@@ -5437,7 +5487,8 @@ ZyanStatus ZydisDecoderInit(ZydisDecoder* decoder, ZydisMachineMode machine_mode
         (1 << ZYDIS_DECODER_MODE_CLDEMOTE) |
         (1 << ZYDIS_DECODER_MODE_IPREFETCH) |
         (1 << ZYDIS_DECODER_MODE_APX) |
-        (1 << ZYDIS_DECODER_MODE_IBHF);
+        (1 << ZYDIS_DECODER_MODE_IBHF) |
+        (1 << ZYDIS_DECODER_MODE_PREFETCHRST);
 
     if (!decoder)
     {

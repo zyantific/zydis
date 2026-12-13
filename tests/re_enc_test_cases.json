@@ -1016,5 +1016,347 @@
         "stack_width": "ZYDIS_STACK_WIDTH_64",
         "payload": "F3480F1EF8",
         "description": "ibhf"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62020FC750FD",
+        "description": "vpdpbssd zmm31 {k7} {z}, zmm30, zmm29"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62032EC242CB5A",
+        "description": "vmpsadbw zmm25 {k2} {z}, zmm26, zmm27, 0x5A"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "480F388B07",
+        "description": "movrs rax, qword ptr ds:[rdi]"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62F57E486F4701",
+        "description": "vmovrsd zmm0, zmmword ptr ds:[rdi+0x40]"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "0F182F",
+        "description": "nop dword ptr ds:[rdi]"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "0F1827",
+        "description": "prefetchrst2 byte ptr ds:[rdi]"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E279E60401",
+        "description": "cmpbexadd dword ptr ds:[rcx+rax*1], eax, eax"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E2FB49C0",
+        "description": "bsrinit bsr0"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62F6FF4895C3",
+        "description": "bsrmovh bsr0, zmm3"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62F67F4895C4",
+        "description": "bsrmovh zmm4, bsr0"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62F67E48954380",
+        "description": "bsrmovl zmmword ptr ds:[rbx-0x80], bsr0"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62B6DC4095C1",
+        "description": "bsrmovf bsr0, zmm20, zmm17"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62F364488DCA01",
+        "description": "top4mxbf8ps tmm1, zmm2, zmm3, 0x01"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62B2B5404BDD",
+        "description": "tilemovcol tmm3, zmm21, r25d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E2616CCA",
+        "description": "tcmmimfp16ps tmm1, tmm2, tmm3"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E2486CE5",
+        "description": "tcmmrlfp16ps tmm4, tmm5, tmm6"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62E236484ACB",
+        "description": "tcvtrowd2ps zmm17, tmm3, r9d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62E37E4807D205",
+        "description": "tcvtrowd2ps zmm18, tmm2, 0x05"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62E22F486DDC",
+        "description": "tcvtrowps2bf16h zmm19, tmm4, r10d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62E37F4807E50A",
+        "description": "tcvtrowps2bf16h zmm20, tmm5, 0x0A"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62E226486DEE",
+        "description": "tcvtrowps2bf16l zmm21, tmm6, r11d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62E37E4877F70B",
+        "description": "tcvtrowps2bf16l zmm22, tmm7, 0x0B"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62E21C486DF9",
+        "description": "tcvtrowps2phh zmm23, tmm1, r12d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62637C4807C00C",
+        "description": "tcvtrowps2phh zmm24, tmm0, 0x0C"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "626215486DCA",
+        "description": "tcvtrowps2phl zmm25, tmm2, r13d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62637F4877D30D",
+        "description": "tcvtrowps2phl zmm26, tmm3, 0x0D"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62620D484ADC",
+        "description": "tilemovrow zmm27, tmm4, r14d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62637D4807E50E",
+        "description": "tilemovrow zmm28, tmm5, 0x0E"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E560FDCA",
+        "description": "tdpbf8ps tmm1, tmm2, tmm3"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E54BFDE5",
+        "description": "tdpbhf8ps tmm4, tmm5, tmm6"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E572FDF8",
+        "description": "tdphbf8ps tmm7, tmm0, tmm1"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E551FDD7",
+        "description": "tdphf8ps tmm2, tmm7, tmm5"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "626205486DEE",
+        "description": "tcvtrowps2phl zmm29, tmm6, r15d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62637D4807F70F",
+        "description": "tilemovrow zmm30, tmm7, 0x0F"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "F20F38F8D3",
+        "description": "urdmsr rbx, rdx"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "F2450F38F8D3",
+        "description": "urdmsr r11, r10"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "F30F38F8D3",
+        "description": "uwrmsr rdx, rbx"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "F3440F38F8E1",
+        "description": "uwrmsr r12, rcx"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62F77F08F6C378563412",
+        "description": "rdmsr rbx, 0x12345678"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62FF7F08F6C378563412",
+        "description": "rdmsr r19, 0x12345678"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62F77E08F6C378563412",
+        "description": "wrmsrns 0x12345678, rbx"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62DF7E08F6C378563412",
+        "description": "wrmsrns 0x12345678, r27"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E77BF6C378563412",
+        "description": "rdmsr rbx, 0x12345678"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4C77BF6C378563412",
+        "description": "rdmsr r11, 0x12345678"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E77AF6C678563412",
+        "description": "wrmsrns 0x12345678, rsi"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4C77AF6C678563412",
+        "description": "wrmsrns 0x12345678, r14"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E77BF8C278563412",
+        "description": "urdmsr rdx, 0x12345678"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4C77BF8C278563412",
+        "description": "urdmsr r10, 0x12345678"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4E77AF8C778563412",
+        "description": "uwrmsr 0x12345678, rdi"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C4C77AF8C778563412",
+        "description": "uwrmsr 0x12345678, r15"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "F3450F38F8E1",
+        "description": "uwrmsr r12, r9"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "F2480F38F8C1",
+        "description": "urdmsr rcx, rax"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62F7FF08F6C378563412",
+        "description": "rdmsr rbx, 0x12345678"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "C40219E65C9110",
+        "description": "cmpbexadd dword ptr ds:[r9+r10*4+0x10], r11d, r12d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62E236404ACB",
+        "description": "tcvtrowd2ps zmm17, tmm3, r25d"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62537C0B3D680107",
+        "description": "vunpackb xmm13 {k3}, xmmword ptr ds:[r8+0x10], 0x07"
+    },
+    {
+        "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+        "stack_width": "ZYDIS_STACK_WIDTH_64",
+        "payload": "62F56C3B384801",
+        "description": "vcvtbiasps2hf8 xmm1 {k3}, ymm2, dword ptr ds:[rax+0x04] {1to8}"
     }
 ]

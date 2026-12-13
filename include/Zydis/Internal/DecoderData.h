@@ -122,6 +122,10 @@ typedef enum ZydisDecoderTreeNodeType_
      */
     ZYDIS_NODETYPE_PREFIX_GROUP1,
     /**
+     * Reference to a PrefixGroup3 selector.
+     */
+    ZYDIS_NODETYPE_PREFIX_GROUP3,
+    /**
      * Reference to a mandatory-prefix selector.
      */
     ZYDIS_NODETYPE_MANDATORY_PREFIX,
@@ -217,11 +221,15 @@ typedef enum ZydisDecoderTreeNodeType_
      * Reference to a IBHF-mode selector.
      */
     ZYDIS_NODETYPE_MODE_IBHF,
+    /**
+     * Reference to a PREFETCHRST-mode selector.
+     */
+    ZYDIS_NODETYPE_MODE_PREFETCHRST,
 
     /**
      * Maximum value of this enum.
      */
-    ZYDIS_NODETYPE_MAX_VALUE = ZYDIS_NODETYPE_MODE_IBHF,
+    ZYDIS_NODETYPE_MAX_VALUE = ZYDIS_NODETYPE_MODE_PREFETCHRST,
     /**
      * The minimum number of bits required to represent all values of this enum.
      */
@@ -239,10 +247,10 @@ typedef enum ZydisDecoderTreeNodeType_
 #define ZYDIS_OPCODE_TABLE_0F38    0x02
 #define ZYDIS_OPCODE_TABLE_0F3A    0x03
 #define ZYDIS_OPCODE_TABLE_VEX     0x04
-#define ZYDIS_OPCODE_TABLE_EVEX    0x14
-#define ZYDIS_OPCODE_TABLE_MVEX    0x34
-#define ZYDIS_OPCODE_TABLE_XOP     0x44
-#define ZYDIS_OPCODE_TABLE_3DNOW   0x47
+#define ZYDIS_OPCODE_TABLE_EVEX    0x1C
+#define ZYDIS_OPCODE_TABLE_MVEX    0x3C
+#define ZYDIS_OPCODE_TABLE_XOP     0x4C
+#define ZYDIS_OPCODE_TABLE_3DNOW   0x4F
 
 /* ---------------------------------------------------------------------------------------------- */
 
@@ -371,13 +379,19 @@ typedef struct ZydisInstructionEncodingInfo_
 #define ZYDIS_DT_GET_VALUE(node, index) \
     ((ZyanU16)(*((node) + 1 + (index))))
 
+extern const ZydisInstructionEncodingInfo INSTR_ENCODINGS[];
+extern const ZydisDecoderTreeNode* const OPCODE_TABLE_TREES[];
+
 /**
  * Returns the root node of the opcode table with the given `opcode_table_id`.
  *
  * @param opcode_table_id   The id of the opcode table to retrieve.
  * @return The root node of the opcode table with the given `opcode_table_id`.
  */
-ZYDIS_NO_EXPORT const ZydisDecoderTreeNode* ZydisGetOpcodeTableRootNode(ZyanU8 opcode_table_id);
+ZYAN_INLINE const ZydisDecoderTreeNode* ZydisGetOpcodeTableRootNode(ZyanU8 opcode_table_id)
+{
+    return OPCODE_TABLE_TREES[opcode_table_id];
+}
 
 /**
  * Returns information about optional instruction parts (like modrm, displacement or
@@ -386,8 +400,12 @@ ZYDIS_NO_EXPORT const ZydisDecoderTreeNode* ZydisGetOpcodeTableRootNode(ZyanU8 o
  * @param   node    The instruction definition node.
  * @param   info    A pointer to the `ZydisInstructionParts` struct.
  */
-ZYDIS_NO_EXPORT void ZydisGetInstructionEncodingInfo(const ZydisDecoderTreeNode* node,
-    const ZydisInstructionEncodingInfo** info);
+ZYAN_INLINE void ZydisGetInstructionEncodingInfo(const ZydisDecoderTreeNode* node,
+    const ZydisInstructionEncodingInfo** info)
+{
+    ZYAN_ASSERT(ZYDIS_DT_GET_TYPE(node) == ZYDIS_NODETYPE_DEFINITION);
+    *info = &INSTR_ENCODINGS[ZYDIS_DT_GET_ARG0(node)];
+}
 
 /* ---------------------------------------------------------------------------------------------- */
 
