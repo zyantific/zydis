@@ -1,7 +1,10 @@
 - CMakeLists (VERSION)
 - Doxyfile
-- resources/VersionInfo.rc (4 locations)
 - include/Zydis/Zydis.h (ZYDIS_VERSION macro)
+- meson.build (version)
+- resources/VersionInfo.rc (4 locations)
 - create a tagged release of zycore
-- sync revision in dependencies/zycore.wrap
+- point the dependencies/zycore submodule at the tagged zycore commit
+- sync revision in subprojects/zycore.wrap with the dependencies/zycore submodule
+- raise the zycore version in meson.build when Zydis needs a newer zycore
 - create a tagged release of zydis
