@@ -1,0 +1,32 @@
+== [    BASIC ] ============================================================================================
+   MNEMONIC: senduipi [ENC: DEFAULT, MAP: 0F, OPC: 0xC7]
+     LENGTH:  5
+        SSZ: 64
+       EOSZ: 16
+       EASZ: 64
+   CATEGORY: UINTR
+    ISA-SET: UINTR
+    ISA-EXT: UINTR
+ EXCEPTIONS: NONE
+ ATTRIBUTES: HAS_MODRM HAS_OPERANDSIZE 
+  OPTIMIZED: F3 0F C7 F0 
+
+== [ OPERANDS ] ============================================================================================
+##       TYPE  VISIBILITY  ACTION      ENCODING   SIZE  NELEM  ELEMSZ  ELEMTYPE                        VALUE
+--  ---------  ----------  ------  ------------   ----  -----  ------  --------  ---------------------------
+ 0   REGISTER    EXPLICIT       R      MODRM_RM     64      1      64      UINT                          rax
+--  ---------  ----------  ------  ------------   ----  -----  ------  --------  ---------------------------
+
+== [      ATT ] ============================================================================================
+   ABSOLUTE: senduipi %rax
+   RELATIVE: senduipi %rax
+
+== [    INTEL ] ============================================================================================
+   ABSOLUTE: senduipi rax
+   RELATIVE: senduipi rax
+
+== [ SEGMENTS ] ============================================================================================
+66 F3 0F C7 F0 
+:     :     :..MODRM
+:     :..OPCODE
+:..PREFIXES
