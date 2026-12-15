@@ -182,6 +182,9 @@ extern "C" {
  * @param   buffer      A pointer to the `ZydisFormatterBuffer` struct.
  * @param   name        The base name (without prefix) of the string- or token.
  * @param   letter_case The desired letter-case.
+ *
+ * The string branch pastes `name` itself instead of handing it to `ZYDIS_SHORTSTRING_CASE`, so a
+ * name that a header defines as a macro, such as `FAR` or `NEAR`, is not expanded first.
  */
 #define ZYDIS_BUFFER_APPEND_CASE(buffer, name, letter_case) \
     if ((buffer)->is_token_list) \
