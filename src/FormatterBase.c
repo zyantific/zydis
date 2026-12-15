@@ -73,6 +73,46 @@ static const ZydisPredefinedToken* const TOK_PREF_REX[16] =
     (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_4F
 };
 
+static const ZydisShortString* const STR_PREF_REX_UPPER[16] =
+{
+    ZYDIS_SHORTSTRING(PREF_REX_40_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_41_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_42_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_43_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_44_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_45_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_46_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_47_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_48_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_49_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_4A_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_4B_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_4C_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_4D_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_4E_UPPER),
+    ZYDIS_SHORTSTRING(PREF_REX_4F_UPPER)
+};
+
+static const ZydisPredefinedToken* const TOK_PREF_REX_UPPER[16] =
+{
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_40_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_41_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_42_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_43_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_44_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_45_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_46_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_47_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_48_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_49_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_4A_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_4B_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_4C_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_4D_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_4E_UPPER,
+    (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_4F_UPPER
+};
+
 /* ============================================================================================== */
 /* Helper functions                                                                               */
 /* ============================================================================================== */
@@ -450,14 +490,15 @@ ZyanStatus ZydisFormatterBasePrintPrefixes(const ZydisFormatter* formatter,
             {
                 if ((value & 0xF0) == 0x40)
                 {
+                    const ZyanBool upper = (formatter->case_prefixes == ZYDIS_LETTER_CASE_UPPER);
                     if (buffer->is_token_list)
                     {
-                        ZYAN_CHECK(ZydisFormatterBufferAppendPredefinedCase(buffer,
-                            TOK_PREF_REX[value & 0x0F], formatter->case_prefixes));
+                        ZYAN_CHECK(ZydisFormatterBufferAppendPredefined(buffer,
+                            (upper ? TOK_PREF_REX_UPPER : TOK_PREF_REX)[value & 0x0F]));
                     } else
                     {
-                        ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string,
-                            STR_PREF_REX[value & 0x0F], formatter->case_prefixes));
+                        ZYAN_CHECK(ZydisStringAppendShort(&buffer->string,
+                            (upper ? STR_PREF_REX_UPPER : STR_PREF_REX)[value & 0x0F]));
                     }
                 } else
                 {
