@@ -486,12 +486,25 @@ ZyanStatus ZydisFormatterIntelPrintAddressMASM(const ZydisFormatter* formatter,
     ZYAN_ASSERT(buffer);
     ZYAN_ASSERT(context);
 
+    // In MASM syntax `$` is the address of the current instruction, so the value may only be
+    // printed relative to it if the operand really is instruction-pointer relative. The
+    // displacement of an operand like the one in `mov eax, [0x401000]` is an absolute address
+    // and has to be printed as such.
+    const ZyanBool relative =
+        ((context->operand->type == ZYDIS_OPERAND_TYPE_IMMEDIATE) &&
+         (context->operand->imm.is_relative)) ||
+        ((context->operand->type == ZYDIS_OPERAND_TYPE_MEMORY) &&
+         ((context->operand->mem.base == ZYDIS_REGISTER_EIP) ||
+          (context->operand->mem.base == ZYDIS_REGISTER_RIP)));
+
     ZyanU64 address;
     ZYAN_CHECK(ZydisCalcAbsoluteAddress(context->instruction, context->operand, 0, &address));
 
-    ZyanU8 padding = (formatter->addr_padding_relative ==
-        ZYDIS_PADDING_AUTO) ? 0 : (ZyanU8)formatter->addr_padding_relative;
-    if ((formatter->addr_padding_relative == ZYDIS_PADDING_AUTO) &&
+    const ZydisPadding padding_property = relative
+        ? formatter->addr_padding_relative
+        : formatter->addr_padding_absolute;
+    ZyanU8 padding = (padding_property == ZYDIS_PADDING_AUTO) ? 0 : (ZyanU8)padding_property;
+    if ((padding_property == ZYDIS_PADDING_AUTO) &&
         (formatter->addr_base == ZYDIS_NUMERIC_BASE_HEX))
     {
         switch (context->instruction->address_width)
@@ -510,6 +523,15 @@ ZyanStatus ZydisFormatterIntelPrintAddressMASM(const ZydisFormatter* formatter,
         default:
             return ZYAN_STATUS_INVALID_ARGUMENT;
         }
+    }
+
+    if (!relative)
+    {
+        ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_ADDRESS_ABS);
+        ZYDIS_STRING_APPEND_NUM_U(formatter, formatter->addr_base, &buffer->string, address,
+            padding, formatter->hex_force_leading_number);
+
+        return ZYAN_STATUS_SUCCESS;
     }
 
     ZYDIS_BUFFER_APPEND(buffer, ADDR_RELATIVE);

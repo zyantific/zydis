@@ -77,6 +77,38 @@ static const LetterCaseTest LETTER_CASE_TESTS[] =
     },
 };
 
+typedef struct AddressTest_
+{
+    const char* name;
+    ZydisMachineMode machine_mode;
+    ZydisStackWidth stack_width;
+    ZyanU8 length;
+    ZyanU8 data[8];
+    const char* expected;
+} AddressTest;
+
+// `$` is the address of the current instruction, so only instruction-pointer relative operands
+// may be printed relative to it.
+static const AddressTest ADDRESS_TESTS[] =
+{
+    {
+        "absolute memory operand", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, 7,
+        { 0x8B, 0x04, 0x25, 0x00, 0x10, 0x40, 0x00 }, "mov eax, dword ptr [401000h]"
+    },
+    {
+        "absolute memory operand (16-bit)", ZYDIS_MACHINE_MODE_LEGACY_16, ZYDIS_STACK_WIDTH_16, 3,
+        { 0xA1, 0x34, 0x12 }, "mov ax, word ptr [1234h]"
+    },
+    {
+        "rip-relative memory operand", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, 6,
+        { 0x8B, 0x05, 0x10, 0x00, 0x00, 0x00 }, "mov eax, dword ptr [$+16h]"
+    },
+    {
+        "relative branch", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, 5,
+        { 0xE9, 0x10, 0x00, 0x00, 0x00 }, "jmp $+15h"
+    },
+};
+
 static ZyanStatus SkipOperand(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
 {
@@ -184,10 +216,41 @@ static ZyanStatus TestLetterCase(ZyanBool* passed)
     return ZYAN_STATUS_SUCCESS;
 }
 
+static ZyanStatus TestAddressMASM(ZyanBool* passed)
+{
+    for (ZyanUSize i = 0; i < ZYAN_ARRAY_LENGTH(ADDRESS_TESTS); ++i)
+    {
+        const AddressTest* test = &ADDRESS_TESTS[i];
+        ZydisDecoder decoder;
+        ZYAN_CHECK(ZydisDecoderInit(&decoder, test->machine_mode, test->stack_width));
+
+        ZydisDecodedInstruction instruction;
+        ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+        ZYAN_CHECK(ZydisDecoderDecodeFull(&decoder, test->data, test->length, &instruction,
+            operands));
+
+        ZydisFormatter formatter;
+        ZYAN_CHECK(ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL_MASM));
+
+        char formatted[OUTPUT_SIZE];
+        char tokenized[OUTPUT_SIZE];
+        ZYAN_CHECK(FormatAndTokenize(&formatter, &instruction, operands, formatted, tokenized));
+
+        if (ZYAN_STRCMP(formatted, test->expected) || ZYAN_STRCMP(tokenized, test->expected))
+        {
+            ZYAN_PRINTF("%s: expected '%s', formatted '%s', tokenized '%s'\n", test->name,
+                test->expected, formatted, tokenized);
+            *passed = ZYAN_FALSE;
+        }
+    }
+    return ZYAN_STATUS_SUCCESS;
+}
+
 int main(void)
 {
     ZyanBool passed = ZYAN_TRUE;
     ZYAN_CHECK(TestSkipOperand(&passed));
     ZYAN_CHECK(TestLetterCase(&passed));
+    ZYAN_CHECK(TestAddressMASM(&passed));
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }
