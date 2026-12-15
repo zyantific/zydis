@@ -118,10 +118,6 @@ int ZydisFuzzTarget(ZydisStreamRead read_fn, void* stream_ctx)
             control_block.formatter_properties[prop] =
                 control_block.formatter_properties[prop] ? (ZyanUPointer)&control_block.string : 0;
             break;
-        // TODO: Remove cases below after implementing APX properties
-        case ZYDIS_FORMATTER_PROP_DECO_APX_NF_USE_SUFFIX:
-        case ZYDIS_FORMATTER_PROP_DECO_APX_DFV_USE_IMMEDIATE:
-            continue;
         default:
             break;
         }

@@ -334,6 +334,16 @@ ZyanStatus ZydisFormatterSetProperty(ZydisFormatter* formatter, ZydisFormatterPr
         index = 1;
         break;
     }
+    case ZYDIS_FORMATTER_PROP_DECO_APX_NF_USE_SUFFIX:
+    {
+        formatter->deco_apx_nf_use_suffix = (value) ? ZYAN_TRUE : ZYAN_FALSE;
+        break;
+    }
+    case ZYDIS_FORMATTER_PROP_DECO_APX_DFV_USE_IMMEDIATE:
+    {
+        formatter->deco_apx_dfv_use_immediate = (value) ? ZYAN_TRUE : ZYAN_FALSE;
+        break;
+    }
     default:
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
