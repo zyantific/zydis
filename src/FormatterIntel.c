@@ -452,9 +452,6 @@ ZyanStatus ZydisFormatterIntelPrintMnemonicMASM(const ZydisFormatter* formatter,
     if ((context->instruction->mnemonic == ZYDIS_MNEMONIC_RET) &&
         (context->instruction->meta.branch_type == ZYDIS_BRANCH_TYPE_FAR))
     {
-        ZYDIS_MAKE_SHORTSTRING(RETF, "retf");
-        ZYDIS_MAKE_SHORTSTRING(RETFQ, "retfq");
-
         ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_MNEMONIC);
         return ZydisStringAppendShortCase(&buffer->string,
             (context->instruction->operand_width == 64) ? ZYDIS_SHORTSTRING(RETFQ) :
