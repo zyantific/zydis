@@ -191,7 +191,9 @@ extern "C" {
     } else \
     { \
         ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, \
-            ZYDIS_SHORTSTRING_CASE(name, letter_case))); \
+            ((letter_case) == ZYDIS_LETTER_CASE_UPPER) ? \
+                (const ZydisShortString*)&STR_DATA_ ## name ## _UPPER : \
+                (const ZydisShortString*)&STR_DATA_ ## name)); \
     }
 
 /* ---------------------------------------------------------------------------------------------- */
