@@ -57,6 +57,9 @@ ZyanStatus ZydisFormatterIntelFormatOperandMEM(const ZydisFormatter* formatter,
 ZyanStatus ZydisFormatterIntelPrintMnemonic(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context);
 
+ZyanStatus ZydisFormatterIntelPrintPrefixes(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context);
+
 ZyanStatus ZydisFormatterIntelPrintRegister(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context, ZydisRegister reg);
 
@@ -178,7 +181,7 @@ static const ZydisFormatter FORMATTER_INTEL =
     /* func_print_imm             */ &ZydisFormatterBasePrintIMM,
     /* func_print_typecast        */ &ZydisFormatterIntelPrintTypecast,
     /* func_print_segment         */ &ZydisFormatterBasePrintSegment,
-    /* func_print_prefixes        */ &ZydisFormatterBasePrintPrefixes,
+    /* func_print_prefixes        */ &ZydisFormatterIntelPrintPrefixes,
     /* func_print_decorator       */ &ZydisFormatterBasePrintDecorator
 };
 

@@ -33,6 +33,8 @@
 typedef struct LetterCaseTest_
 {
     const char* name;
+    ZydisMachineMode machine_mode;
+    ZydisStackWidth stack_width;
     ZydisFormatterStyle style;
     ZydisFormatterProperty property;
     // The formatter prints REX prefixes only with detailed prefixes enabled.
@@ -45,52 +47,69 @@ typedef struct LetterCaseTest_
 static const LetterCaseTest LETTER_CASE_TESTS[] =
 {
     {
-        "lock prefix", ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES,
-        ZYAN_FALSE, 4, { 0xF0, 0x83, 0x00, 0x01 }, "LOCK add dword ptr [rax], 0x01"
+        "lock prefix", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_FALSE, 4,
+        { 0xF0, 0x83, 0x00, 0x01 }, "LOCK add dword ptr [rax], 0x01"
     },
     {
-        "rep prefix", ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES,
-        ZYAN_FALSE, 2, { 0xF3, 0xA4 }, "REP movsb"
+        "rep prefix", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_FALSE, 2,
+        { 0xF3, 0xA4 }, "REP movsb"
     },
     {
-        "rex prefix", ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES,
-        ZYAN_TRUE, 5, { 0x48, 0xF0, 0x83, 0x00, 0x01 }, "REX.W LOCK add dword ptr [rax], 0x01"
+        "rex prefix", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_TRUE, 5,
+        { 0x48, 0xF0, 0x83, 0x00, 0x01 }, "REX.W LOCK add dword ptr [rax], 0x01"
     },
     {
-        "typecast", ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_TYPECASTS,
-        ZYAN_FALSE, 4, { 0xF0, 0x83, 0x00, 0x01 }, "lock add DWORD PTR [rax], 0x01"
+        "typecast", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_TYPECASTS, ZYAN_FALSE, 4,
+        { 0xF0, 0x83, 0x00, 0x01 }, "lock add DWORD PTR [rax], 0x01"
     },
     {
-        "broadcast decorator", ZYDIS_FORMATTER_STYLE_INTEL,
-        ZYDIS_FORMATTER_PROP_UPPERCASE_DECORATORS, ZYAN_FALSE, 6,
+        "broadcast decorator", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_DECORATORS, ZYAN_FALSE, 6,
         { 0x62, 0xF1, 0x74, 0x58, 0x58, 0x00 }, "vaddps zmm0, zmm1, [rax] {1TO16}"
     },
     {
-        "rounding decorator", ZYDIS_FORMATTER_STYLE_INTEL,
-        ZYDIS_FORMATTER_PROP_UPPERCASE_DECORATORS, ZYAN_FALSE, 6,
+        "rounding decorator", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_DECORATORS, ZYAN_FALSE, 6,
         { 0x62, 0xF1, 0x74, 0x18, 0x58, 0xC2 }, "vaddps zmm0, zmm1, zmm2 {RN-SAE}"
     },
     {
-        "masm broadcast typecast", ZYDIS_FORMATTER_STYLE_INTEL_MASM,
-        ZYDIS_FORMATTER_PROP_UPPERCASE_TYPECASTS, ZYAN_FALSE, 6,
+        "masm broadcast typecast", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL_MASM, ZYDIS_FORMATTER_PROP_UPPERCASE_TYPECASTS, ZYAN_FALSE, 6,
         { 0x62, 0xF1, 0x74, 0x58, 0x58, 0x00 }, "vaddps zmm0, zmm1, DWORD BCST [rax]"
     },
     {
-        "far suffix", ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC,
-        ZYAN_FALSE, 2, { 0xFF, 0x18 }, "CALL FAR fword ptr [rax]"
+        "far suffix", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC, ZYAN_FALSE, 2,
+        { 0xFF, 0x18 }, "CALL FAR fword ptr [rax]"
     },
     {
-        "masm far return", ZYDIS_FORMATTER_STYLE_INTEL_MASM,
-        ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC, ZYAN_FALSE, 1, { 0xCB }, "RETF"
+        "masm far return", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL_MASM, ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC, ZYAN_FALSE, 1,
+        { 0xCB }, "RETF"
     },
     {
-        "masm far return with a 64-bit operand", ZYDIS_FORMATTER_STYLE_INTEL_MASM,
-        ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC, ZYAN_FALSE, 2, { 0x48, 0xCB }, "RETFQ"
+        "masm far return with a 64-bit operand", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL_MASM, ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC, ZYAN_FALSE, 2,
+        { 0x48, 0xCB }, "RETFQ"
     },
     {
-        "lower-case rex prefix", ZYDIS_FORMATTER_STYLE_INTEL,
-        ZYDIS_FORMATTER_PROP_UPPERCASE_TYPECASTS, ZYAN_TRUE, 5, { 0x48, 0xF0, 0x83, 0x00, 0x01 },
-        "rex.w lock add DWORD PTR [rax], 0x01"
+        "lower-case rex prefix", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_TYPECASTS, ZYAN_TRUE, 5,
+        { 0x48, 0xF0, 0x83, 0x00, 0x01 }, "rex.w lock add DWORD PTR [rax], 0x01"
+    },
+    {
+        "operand-size keyword", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_FALSE, 3,
+        { 0x66, 0x6A, 0x01 }, "DATA16 push 0x01"
+    },
+    {
+        "32-bit operand-size keyword", ZYDIS_MACHINE_MODE_LEGACY_16, ZYDIS_STACK_WIDTH_16,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_FALSE, 2,
+        { 0x66, 0xC3 }, "DATA32 ret"
     },
 };
 
@@ -148,6 +167,43 @@ static const FormatTest FORMAT_TESTS[] =
         "mvex form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_TRUE,
         ZYDIS_FORMATTER_STYLE_INTEL, 6, { 0x62, 0xF2, 0x79, 0x09, 0xCC, 0x00 },
         "vaddsetsps zmm0 {k1}, zmm0, [rax]"
+    },
+    {
+        "operand-size keyword in 32-bit mode", ZYDIS_MACHINE_MODE_LEGACY_32,
+        ZYDIS_STACK_WIDTH_32, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 },
+        "data16 ret"
+    },
+    {
+        "operand-size keyword in 16-bit mode", ZYDIS_MACHINE_MODE_LEGACY_16,
+        ZYDIS_STACK_WIDTH_16, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 },
+        "data32 ret"
+    },
+    {
+        "operand-size keyword in real mode", ZYDIS_MACHINE_MODE_REAL_16, ZYDIS_STACK_WIDTH_16,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 }, "data32 ret"
+    },
+    {
+        "operand-size keyword in 16-bit compatibility mode", ZYDIS_MACHINE_MODE_LONG_COMPAT_16,
+        ZYDIS_STACK_WIDTH_16, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 },
+        "data32 ret"
+    },
+    {
+        "no operand-size keyword in 64-bit mode", ZYDIS_MACHINE_MODE_LONG_64,
+        ZYDIS_STACK_WIDTH_64, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 }, "ret"
+    },
+    {
+        "no operand-size keyword without the flag", ZYDIS_MACHINE_MODE_LONG_64,
+        ZYDIS_STACK_WIDTH_64, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 3, { 0x66, 0x01, 0xC8 },
+        "add ax, cx"
+    },
+    {
+        "no operand-size keyword in at&t style", ZYDIS_MACHINE_MODE_LEGACY_32,
+        ZYDIS_STACK_WIDTH_32, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 2, { 0x66, 0xC3 }, "ret"
+    },
+    {
+        "no operand-size keyword in masm style", ZYDIS_MACHINE_MODE_LEGACY_32,
+        ZYDIS_STACK_WIDTH_32, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL_MASM, 2, { 0x66, 0xC3 },
+        "ret"
     },
 };
 
@@ -232,12 +288,11 @@ static ZyanStatus TestSkipOperand(ZyanBool* passed)
 
 static ZyanStatus TestLetterCase(ZyanBool* passed)
 {
-    ZydisDecoder decoder;
-    ZYAN_CHECK(ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64));
-
     for (ZyanUSize i = 0; i < ZYAN_ARRAY_LENGTH(LETTER_CASE_TESTS); ++i)
     {
         const LetterCaseTest* test = &LETTER_CASE_TESTS[i];
+        ZydisDecoder decoder;
+        ZYAN_CHECK(ZydisDecoderInit(&decoder, test->machine_mode, test->stack_width));
         ZydisDecodedInstruction instruction;
         ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
         ZYAN_CHECK(ZydisDecoderDecodeFull(&decoder, test->data, test->length, &instruction,

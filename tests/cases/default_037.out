@@ -24,8 +24,8 @@
    RELATIVE: xbegin -0x01
 
 == [    INTEL ] ============================================================================================
-   ABSOLUTE: xbegin 0xFFFFFFFF
-   RELATIVE: xbegin -0x01
+   ABSOLUTE: data16 xbegin 0xFFFFFFFF
+   RELATIVE: data16 xbegin -0x01
 
 == [ SEGMENTS ] ============================================================================================
 66 C7 F8 FA FF 

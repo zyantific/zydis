@@ -341,6 +341,57 @@ ZyanStatus ZydisFormatterIntelPrintMnemonic(const ZydisFormatter* formatter,
     return ZYAN_STATUS_SUCCESS;
 }
 
+ZyanStatus ZydisFormatterIntelPrintPrefixes(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
+{
+    ZYAN_ASSERT(formatter);
+    ZYAN_ASSERT(buffer);
+    ZYAN_ASSERT(context);
+
+    ZYAN_CHECK(ZydisFormatterBasePrintPrefixes(formatter, buffer, context));
+
+    if (!(context->instruction->attributes & ZYDIS_ATTRIB_HAS_OPERANDSIZE))
+    {
+        return ZYAN_STATUS_SUCCESS;
+    }
+
+    // The flag of a form covers each machine mode, so the operand width tells whether this 66H
+    // prefix selected the size, which it does not for the near `ret` in 64-bit mode.
+    ZyanU8 selected_width;
+    switch (context->instruction->machine_mode)
+    {
+    case ZYDIS_MACHINE_MODE_LONG_COMPAT_16:
+    case ZYDIS_MACHINE_MODE_LEGACY_16:
+    case ZYDIS_MACHINE_MODE_REAL_16:
+        selected_width = 32;
+        break;
+    default:
+        selected_width = 16;
+        break;
+    }
+    if (context->instruction->operand_width != selected_width)
+    {
+        return ZYAN_STATUS_SUCCESS;
+    }
+
+    ZydisFormatterForm form;
+    ZYAN_CHECK(ZydisFormatterHelperGetForm(context->instruction, &form));
+    if (!ZYDIS_FORMATTER_FORM_OSZ_INTEL(form))
+    {
+        return ZYAN_STATUS_SUCCESS;
+    }
+
+    if (selected_width == 32)
+    {
+        ZYDIS_BUFFER_APPEND_CASE(buffer, PREF_OSZ32_INTEL, formatter->case_prefixes);
+    } else
+    {
+        ZYDIS_BUFFER_APPEND_CASE(buffer, PREF_OSZ16_INTEL, formatter->case_prefixes);
+    }
+
+    return ZYAN_STATUS_SUCCESS;
+}
+
 ZyanStatus ZydisFormatterIntelPrintRegister(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context, ZydisRegister reg)
 {
