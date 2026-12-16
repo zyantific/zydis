@@ -163,11 +163,13 @@ static const FormatTest FORMAT_TESTS[] =
         "xop form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
         ZYDIS_FORMATTER_STYLE_INTEL, 5, { 0x8F, 0xE9, 0x78, 0x01, 0x30 }, "blsic eax, [rax]"
     },
+#ifndef ZYDIS_DISABLE_KNC
     {
         "mvex form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_TRUE,
         ZYDIS_FORMATTER_STYLE_INTEL, 6, { 0x62, 0xF2, 0x79, 0x09, 0xCC, 0x00 },
         "vaddsetsps zmm0 {k1}, zmm0, [rax]"
     },
+#endif
     {
         "operand-size keyword in real mode", ZYDIS_MACHINE_MODE_REAL_16, ZYDIS_STACK_WIDTH_16,
         ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 }, "data32 ret"

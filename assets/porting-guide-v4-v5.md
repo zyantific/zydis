@@ -32,7 +32,7 @@
 
 - Intel style prints the size of a memory operand where the text is ambiguous without it, as in `inc dword ptr [rax]`,
   and omits it where the mnemonic and the registers imply it, as in `movss xmm0, [rax]`. Previously the formatter
-  compared the size of the memory operand with the size of its neighbour. `ZYDIS_FORMATTER_PROP_FORCE_SIZE` still
+  compared the size of the memory operand with the size of its neighbor. `ZYDIS_FORMATTER_PROP_FORCE_SIZE` still
   prints the size of each memory operand.
 - `ZydisFormatterFormatOperand` and `ZydisFormatterTokenizeOperand` print a memory operand with the size that the
   formatting of the whole instruction prints, as in `dword ptr [rax]` for the operand of `inc dword ptr [rax]`.
