@@ -31,8 +31,8 @@
    RELATIVE: lcall $0x6D4E,$0xE4AD
 
 == [    INTEL ] ============================================================================================
-   ABSOLUTE: call far 0x6D4E:0xE4AD
-   RELATIVE: call far 0x6D4E:0xE4AD
+   ABSOLUTE: data16 call far 0x6D4E:0xE4AD
+   RELATIVE: data16 call far 0x6D4E:0xE4AD
 
 == [ SEGMENTS ] ============================================================================================
 66 9A AD E4 4E 6D 

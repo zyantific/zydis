@@ -32,6 +32,12 @@
 /* ============================================================================================== */
 
 #include <Generated/FormatterStrings.inc>
+#include <Generated/FormNumbers.inc>
+#include <Generated/FormatterForms.inc>
+
+// Both generated files carry the feature guards of the definition tables, and a build in which
+// they disagree would read the entry of another form.
+ZYAN_STATIC_ASSERT(ZYAN_ARRAY_LENGTH(FORMATTER_FORMS) == ZYDIS_FORM_COUNT);
 
 static const ZydisShortString* const STR_PREF_REX[16] =
 {
@@ -181,6 +187,23 @@ ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
     }
 
     return 0;
+}
+
+ZyanStatus ZydisFormatterHelperGetForm(const ZydisDecodedInstruction* instruction,
+    ZydisFormatterForm* form)
+{
+    ZYAN_ASSERT(instruction);
+    ZYAN_ASSERT(form);
+
+    // The caller of a public formatter function fills the instruction, and this is the one place
+    // that reads the table.
+    if (instruction->form >= ZYDIS_FORM_COUNT)
+    {
+        return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+
+    *form = FORMATTER_FORMS[instruction->form];
+    return ZYAN_STATUS_SUCCESS;
 }
 
 /* ============================================================================================== */
@@ -688,7 +711,7 @@ ZyanStatus ZydisFormatterBasePrintDecorator(const ZydisFormatter* formatter,
         break;
     }
     case ZYDIS_DECORATOR_BC:
-#if !defined(ZYDIS_DISABLE_AVX512)
+#if !defined(ZYDIS_DISABLE_AVX512) || !defined(ZYDIS_DISABLE_KNC)
         if (!context->instruction->avx.broadcast.is_static)
         {
             switch (context->instruction->avx.broadcast.mode)

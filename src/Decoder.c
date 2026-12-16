@@ -57,6 +57,27 @@
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
+/* Constants                                                                                      */
+/* ============================================================================================== */
+
+#include <Generated/FormNumbers.inc>
+
+/**
+ * The form number of the first row of the definition table that each instruction encoding reads.
+ */
+static const ZyanU16 FORM_BASES[ZYDIS_INSTRUCTION_ENCODING_MAX_VALUE + 1] =
+{
+    [ZYDIS_INSTRUCTION_ENCODING_LEGACY] = ZYDIS_FORM_BASE_LEGACY,
+    [ZYDIS_INSTRUCTION_ENCODING_3DNOW ] = ZYDIS_FORM_BASE_3DNOW,
+    [ZYDIS_INSTRUCTION_ENCODING_XOP   ] = ZYDIS_FORM_BASE_XOP,
+    [ZYDIS_INSTRUCTION_ENCODING_VEX   ] = ZYDIS_FORM_BASE_VEX,
+    [ZYDIS_INSTRUCTION_ENCODING_EVEX  ] = ZYDIS_FORM_BASE_EVEX,
+    [ZYDIS_INSTRUCTION_ENCODING_MVEX  ] = ZYDIS_FORM_BASE_MVEX,
+    // `ZydisGetInstructionDefinition` reads the `LEGACY` table for `REX2` too.
+    [ZYDIS_INSTRUCTION_ENCODING_REX2  ] = ZYDIS_FORM_BASE_LEGACY
+};
+
+/* ============================================================================================== */
 /* Internal enums and types                                                                       */
 /* ============================================================================================== */
 
@@ -5383,8 +5404,9 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
             break;
         case ZYDIS_NODETYPE_DEFINITION:
         {
+            ZyanU16 definition_id = ZYDIS_DT_GET_VALUE(node, 0);
             const ZydisInstructionDefinition* definition;
-            ZydisGetInstructionDefinition(instruction->encoding, ZYDIS_DT_GET_VALUE(node, 0), &definition);
+            ZydisGetInstructionDefinition(instruction->encoding, definition_id, &definition);
 
             // Now that the acting definition is known, resolve how a mandatory-candidate prefix
             // is classified. The tree routed us here purely by candidate; only the definition
@@ -5462,7 +5484,8 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
                 }
                 node += offset;
                 ZYAN_CHECK(ZydisTreeWalkFilters(state, instruction, &node));
-                ZydisGetInstructionDefinition(instruction->encoding, ZYDIS_DT_GET_VALUE(node, 0), &definition);
+                definition_id = ZYDIS_DT_GET_VALUE(node, 0);
+                ZydisGetInstructionDefinition(instruction->encoding, definition_id, &definition);
             }
 
 #ifndef ZYDIS_DISABLE_AVX512
@@ -5488,6 +5511,7 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
 #endif
 
             instruction->mnemonic = definition->mnemonic;
+            instruction->form = (ZyanU16)(FORM_BASES[instruction->encoding] + definition_id);
 
 #ifndef ZYDIS_MINIMAL_MODE
 

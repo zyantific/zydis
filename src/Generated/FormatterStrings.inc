@@ -1815,4 +1815,40 @@ static const struct ZydisPredefinedTokenSUB_
 static const ZydisPredefinedToken* const TOK_SUB = (const ZydisPredefinedToken* const)&TOK_DATA_SUB;
 
 ZYDIS_MAKE_SHORTSTRING(WHITESPACE, " ");
+ZYDIS_MAKE_SHORTSTRING(PREF_OSZ16_INTEL, "data16 ");
+static const struct ZydisPredefinedTokenPREF_OSZ16_INTEL_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[13];
+} TOK_DATA_PREF_OSZ16_INTEL = { 13, 11, { ZYDIS_TOKEN_PREFIX, 7, 'd', 'a', 't', 'a', '1', '6', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_OSZ16_INTEL = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_OSZ16_INTEL;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_OSZ16_INTEL_UPPER, "DATA16 ");
+static const struct ZydisPredefinedTokenPREF_OSZ16_INTEL_UPPER_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[13];
+} TOK_DATA_PREF_OSZ16_INTEL_UPPER = { 13, 11, { ZYDIS_TOKEN_PREFIX, 7, 'D', 'A', 'T', 'A', '1', '6', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_OSZ16_INTEL_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_OSZ16_INTEL_UPPER;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_OSZ32_INTEL, "data32 ");
+static const struct ZydisPredefinedTokenPREF_OSZ32_INTEL_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[13];
+} TOK_DATA_PREF_OSZ32_INTEL = { 13, 11, { ZYDIS_TOKEN_PREFIX, 7, 'd', 'a', 't', 'a', '3', '2', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_OSZ32_INTEL = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_OSZ32_INTEL;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_OSZ32_INTEL_UPPER, "DATA32 ");
+static const struct ZydisPredefinedTokenPREF_OSZ32_INTEL_UPPER_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[13];
+} TOK_DATA_PREF_OSZ32_INTEL_UPPER = { 13, 11, { ZYDIS_TOKEN_PREFIX, 7, 'D', 'A', 'T', 'A', '3', '2', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_OSZ32_INTEL_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_OSZ32_INTEL_UPPER;
+
 #pragma pack(pop)
