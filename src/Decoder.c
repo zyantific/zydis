@@ -5404,8 +5404,9 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
             break;
         case ZYDIS_NODETYPE_DEFINITION:
         {
+            ZyanU16 definition_id = ZYDIS_DT_GET_VALUE(node, 0);
             const ZydisInstructionDefinition* definition;
-            ZydisGetInstructionDefinition(instruction->encoding, ZYDIS_DT_GET_VALUE(node, 0), &definition);
+            ZydisGetInstructionDefinition(instruction->encoding, definition_id, &definition);
 
             // Now that the acting definition is known, resolve how a mandatory-candidate prefix
             // is classified. The tree routed us here purely by candidate; only the definition
@@ -5483,7 +5484,8 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
                 }
                 node += offset;
                 ZYAN_CHECK(ZydisTreeWalkFilters(state, instruction, &node));
-                ZydisGetInstructionDefinition(instruction->encoding, ZYDIS_DT_GET_VALUE(node, 0), &definition);
+                definition_id = ZYDIS_DT_GET_VALUE(node, 0);
+                ZydisGetInstructionDefinition(instruction->encoding, definition_id, &definition);
             }
 
 #ifndef ZYDIS_DISABLE_AVX512
@@ -5509,9 +5511,7 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
 #endif
 
             instruction->mnemonic = definition->mnemonic;
-            // `node` is the leaf of `definition` here, for 3DNow! the leaf of the suffix opcode.
-            instruction->form = (ZyanU16)(FORM_BASES[instruction->encoding] +
-                ZYDIS_DT_GET_VALUE(node, 0));
+            instruction->form = (ZyanU16)(FORM_BASES[instruction->encoding] + definition_id);
 
 #ifndef ZYDIS_MINIMAL_MODE
 
