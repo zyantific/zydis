@@ -310,12 +310,14 @@ ZyanStatus ZydisFormatterIntelPrintMnemonic(const ZydisFormatter* formatter,
 
     if (formatter->deco_apx_nf_use_suffix && context->instruction->apx.has_nf)
     {
-        ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(NF), formatter->case_mnemonic));
+        ZYAN_CHECK(ZydisStringAppendShort(&buffer->string,
+            ZYDIS_SHORTSTRING_CASE(NF, formatter->case_mnemonic)));
     }
 
     if (context->instruction->meta.branch_type == ZYDIS_BRANCH_TYPE_FAR)
     {
-        return ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(FAR), formatter->case_mnemonic);
+        return ZydisStringAppendShort(&buffer->string,
+            ZYDIS_SHORTSTRING_CASE(FAR, formatter->case_mnemonic));
     }
 
     if (formatter->print_branch_size)
@@ -326,11 +328,11 @@ ZyanStatus ZydisFormatterIntelPrintMnemonic(const ZydisFormatter* formatter,
         case ZYDIS_BRANCH_TYPE_ABSOLUTE:
             break;
         case ZYDIS_BRANCH_TYPE_SHORT:
-            return ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(SHORT),
-                formatter->case_mnemonic);
+            return ZydisStringAppendShort(&buffer->string,
+                ZYDIS_SHORTSTRING_CASE(SHORT, formatter->case_mnemonic));
         case ZYDIS_BRANCH_TYPE_NEAR:
-            return ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(NEAR),
-                formatter->case_mnemonic);
+            return ZydisStringAppendShort(&buffer->string,
+                ZYDIS_SHORTSTRING_CASE(NEAR, formatter->case_mnemonic));
         default:
             return ZYAN_STATUS_INVALID_ARGUMENT;
         }
@@ -452,13 +454,11 @@ ZyanStatus ZydisFormatterIntelPrintMnemonicMASM(const ZydisFormatter* formatter,
     if ((context->instruction->mnemonic == ZYDIS_MNEMONIC_RET) &&
         (context->instruction->meta.branch_type == ZYDIS_BRANCH_TYPE_FAR))
     {
-        ZYDIS_MAKE_SHORTSTRING(RETF, "retf");
-        ZYDIS_MAKE_SHORTSTRING(RETFQ, "retfq");
-
         ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_MNEMONIC);
-        return ZydisStringAppendShortCase(&buffer->string,
-            (context->instruction->operand_width == 64) ? ZYDIS_SHORTSTRING(RETFQ) :
-                ZYDIS_SHORTSTRING(RETF), formatter->case_mnemonic);
+        return ZydisStringAppendShort(&buffer->string,
+            (context->instruction->operand_width == 64) ?
+                ZYDIS_SHORTSTRING_CASE(RETFQ, formatter->case_mnemonic) :
+                ZYDIS_SHORTSTRING_CASE(RETF, formatter->case_mnemonic));
     }
 
     return ZydisFormatterIntelPrintMnemonic(formatter, buffer, context);

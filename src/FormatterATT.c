@@ -380,15 +380,16 @@ ZyanStatus ZydisFormatterATTPrintMnemonic(const ZydisFormatter* formatter,
     ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_MNEMONIC);
     if (context->instruction->meta.branch_type == ZYDIS_BRANCH_TYPE_FAR)
     {
-        ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(FAR_ATT),
-            formatter->case_mnemonic));
+        ZYAN_CHECK(ZydisStringAppendShort(&buffer->string,
+            ZYDIS_SHORTSTRING_CASE(FAR_ATT, formatter->case_mnemonic)));
     }
 
     ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, mnemonic, formatter->case_mnemonic));
 
     if (formatter->deco_apx_nf_use_suffix && context->instruction->apx.has_nf)
     {
-        ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(NF), formatter->case_mnemonic));
+        ZYAN_CHECK(ZydisStringAppendShort(&buffer->string,
+            ZYDIS_SHORTSTRING_CASE(NF, formatter->case_mnemonic)));
     }
 
     // Append operand-size suffix
@@ -406,13 +407,13 @@ ZyanStatus ZydisFormatterATTPrintMnemonic(const ZydisFormatter* formatter,
 
     switch (size)
     {
-    case   8: ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(SIZE_8_ATT)  , formatter->case_mnemonic)); break;
-    case  16: ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(SIZE_16_ATT) , formatter->case_mnemonic)); break;
-    case  32: ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(SIZE_32_ATT) , formatter->case_mnemonic)); break;
-    case  64: ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(SIZE_64_ATT) , formatter->case_mnemonic)); break;
-    case 128: ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(SIZE_128_ATT), formatter->case_mnemonic)); break;
-    case 256: ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(SIZE_256_ATT), formatter->case_mnemonic)); break;
-    case 512: ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(SIZE_512_ATT), formatter->case_mnemonic)); break;
+    case   8: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_8_ATT  , formatter->case_mnemonic))); break;
+    case  16: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_16_ATT , formatter->case_mnemonic))); break;
+    case  32: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_32_ATT , formatter->case_mnemonic))); break;
+    case  64: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_64_ATT , formatter->case_mnemonic))); break;
+    case 128: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_128_ATT, formatter->case_mnemonic))); break;
+    case 256: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_256_ATT, formatter->case_mnemonic))); break;
+    case 512: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_512_ATT, formatter->case_mnemonic))); break;
     default:
         break;
     }
@@ -426,11 +427,11 @@ ZyanStatus ZydisFormatterATTPrintMnemonic(const ZydisFormatter* formatter,
         case ZYDIS_BRANCH_TYPE_ABSOLUTE:
             break;
         case ZYDIS_BRANCH_TYPE_SHORT:
-            return ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(SHORT),
-                formatter->case_mnemonic);
+            return ZydisStringAppendShort(&buffer->string,
+                ZYDIS_SHORTSTRING_CASE(SHORT, formatter->case_mnemonic));
         case ZYDIS_BRANCH_TYPE_NEAR:
-            return ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(NEAR),
-                formatter->case_mnemonic);
+            return ZydisStringAppendShort(&buffer->string,
+                ZYDIS_SHORTSTRING_CASE(NEAR, formatter->case_mnemonic));
         default:
             return ZYAN_STATUS_INVALID_ARGUMENT;
         }
@@ -452,8 +453,8 @@ ZyanStatus ZydisFormatterATTPrintRegister(const ZydisFormatter* formatter,
     const ZydisShortString* str = ZydisRegisterGetStringWrapped(reg);
     if (!str)
     {
-        return ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(INVALID_REG),
-            formatter->case_registers);
+        return ZydisStringAppendShort(&buffer->string,
+            ZYDIS_SHORTSTRING_CASE(INVALID_REG, formatter->case_registers));
     }
     return ZydisStringAppendShortCase(&buffer->string, str, formatter->case_registers);
 }

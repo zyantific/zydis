@@ -75,6 +75,23 @@ static const LetterCaseTest LETTER_CASE_TESTS[] =
         ZYDIS_FORMATTER_PROP_UPPERCASE_TYPECASTS, ZYAN_FALSE, 6,
         { 0x62, 0xF1, 0x74, 0x58, 0x58, 0x00 }, "vaddps zmm0, zmm1, DWORD BCST [rax]"
     },
+    {
+        "far suffix", ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC,
+        ZYAN_FALSE, 2, { 0xFF, 0x18 }, "CALL FAR [rax]"
+    },
+    {
+        "masm far return", ZYDIS_FORMATTER_STYLE_INTEL_MASM,
+        ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC, ZYAN_FALSE, 1, { 0xCB }, "RETF"
+    },
+    {
+        "masm far return with a 64-bit operand", ZYDIS_FORMATTER_STYLE_INTEL_MASM,
+        ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC, ZYAN_FALSE, 2, { 0x48, 0xCB }, "RETFQ"
+    },
+    {
+        "lower-case rex prefix", ZYDIS_FORMATTER_STYLE_INTEL,
+        ZYDIS_FORMATTER_PROP_UPPERCASE_TYPECASTS, ZYAN_TRUE, 5, { 0x48, 0xF0, 0x83, 0x00, 0x01 },
+        "rex.w lock add DWORD PTR [rax], 0x01"
+    },
 };
 
 static ZyanStatus SkipOperand(const ZydisFormatter* formatter,
