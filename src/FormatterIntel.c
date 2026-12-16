@@ -345,43 +345,24 @@ ZyanStatus ZydisFormatterIntelPrintPrefixes(const ZydisFormatter* formatter,
 
     ZYAN_CHECK(ZydisFormatterBasePrintPrefixes(formatter, buffer, context));
 
-    if (!(context->instruction->attributes & ZYDIS_ATTRIB_HAS_OPERANDSIZE))
-    {
-        return ZYAN_STATUS_SUCCESS;
-    }
+    ZydisFormatterFormFacts facts;
+    ZYAN_CHECK(ZydisFormatterHelperGetFormFacts(formatter, context->instruction, &facts));
 
-    // The flag of a form covers each machine mode, so the operand width tells whether this 66H
-    // prefix selected the size, which it does not for the near `ret` in 64-bit mode.
-    ZyanU8 selected_width;
-    switch (context->instruction->machine_mode)
+    // MASM has no keyword for a prefix, so MASM style prints the one of Intel style, which ml
+    // rejects rather than assembling another instruction.
+    switch (facts.keyword)
     {
-    case ZYDIS_MACHINE_MODE_LONG_COMPAT_16:
-    case ZYDIS_MACHINE_MODE_LEGACY_16:
-    case ZYDIS_MACHINE_MODE_REAL_16:
-        selected_width = 32;
+    case ZYDIS_FORMATTER_KEYWORD_NONE:
         break;
-    default:
-        selected_width = 16;
-        break;
-    }
-    if (context->instruction->operand_width != selected_width)
-    {
-        return ZYAN_STATUS_SUCCESS;
-    }
-
-    ZydisFormatterForm form;
-    ZYAN_CHECK(ZydisFormatterHelperGetForm(context->instruction, &form));
-    if (!ZYDIS_FORMATTER_FORM_OSZ_INTEL(form))
-    {
-        return ZYAN_STATUS_SUCCESS;
-    }
-
-    if (selected_width == 32)
-    {
-        ZYDIS_BUFFER_APPEND_CASE(buffer, PREF_OSZ32_INTEL, formatter->case_prefixes);
-    } else
-    {
+    case ZYDIS_FORMATTER_KEYWORD_OSZ16:
         ZYDIS_BUFFER_APPEND_CASE(buffer, PREF_OSZ16_INTEL, formatter->case_prefixes);
+        break;
+    case ZYDIS_FORMATTER_KEYWORD_OSZ32:
+        ZYDIS_BUFFER_APPEND_CASE(buffer, PREF_OSZ32_INTEL, formatter->case_prefixes);
+        break;
+    case ZYDIS_FORMATTER_KEYWORD_REX_W:
+        ZYDIS_BUFFER_APPEND_CASE(buffer, PREF_REX_W_INTEL, formatter->case_prefixes);
+        break;
     }
 
     return ZYAN_STATUS_SUCCESS;
@@ -457,17 +438,25 @@ ZyanStatus ZydisFormatterIntelPrintTypecast(const ZydisFormatter* formatter,
     ZYAN_ASSERT(buffer);
     ZYAN_ASSERT(context);
 
-    if (!formatter->force_memory_size)
+    ZydisFormatterFormFacts facts;
+    ZYAN_CHECK(ZydisFormatterHelperGetFormFacts(formatter, context->instruction, &facts));
+    if (!formatter->force_memory_size && (facts.size == ZYDIS_FORM_SIZE_IMPLIED))
     {
-        ZydisFormatterForm form;
-        ZYAN_CHECK(ZydisFormatterHelperGetForm(context->instruction, &form));
-        if (ZYDIS_FORMATTER_FORM_SIZE_INTEL(form) == ZYDIS_FORM_SIZE_IMPLIED)
-        {
-            return ZYAN_STATUS_SUCCESS;
-        }
+        return ZYAN_STATUS_SUCCESS;
     }
 
-    switch (context->operand->size)
+    ZyanU32 size = context->operand->size;
+    if (context->operands && (facts.keyword != ZYDIS_FORMATTER_KEYWORD_NONE) &&
+        (context->instruction->meta.branch_type != ZYDIS_BRANCH_TYPE_NONE))
+    {
+        // The keyword applies its prefix to the instruction behind it, so the operand of a branch
+        // takes its size at the default operand size of the form. An operand formatted alone has
+        // no keyword beside it and keeps its size. The operand of `fnstenv` and its siblings keeps
+        // its size too, which no typecast word names.
+        size = size + facts.default_width - context->instruction->operand_width;
+    }
+
+    switch (size)
     {
     case   8: ZYDIS_BUFFER_APPEND_CASE(buffer, SIZE_8_INTEL,   formatter->case_typecasts); break;
     case  16: ZYDIS_BUFFER_APPEND_CASE(buffer, SIZE_16_INTEL,  formatter->case_typecasts); break;

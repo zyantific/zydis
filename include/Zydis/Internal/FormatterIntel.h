@@ -269,7 +269,7 @@ static const ZydisFormatter FORMATTER_INTEL_MASM =
     /* func_print_imm             */ &ZydisFormatterBasePrintIMM,
     /* func_print_typecast        */ &ZydisFormatterIntelPrintTypecastMASM,
     /* func_print_segment         */ &ZydisFormatterBasePrintSegment,
-    /* func_print_prefixes        */ &ZydisFormatterBasePrintPrefixes,
+    /* func_print_prefixes        */ &ZydisFormatterIntelPrintPrefixes,
     /* func_print_decorator       */ &ZydisFormatterIntelPrintDecoratorMASM
 };
 

@@ -408,6 +408,36 @@ ZyanStatus ZydisFormatterATTPrintMnemonic(const ZydisFormatter* formatter,
     return ZYAN_STATUS_SUCCESS;
 }
 
+ZyanStatus ZydisFormatterATTPrintPrefixes(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
+{
+    ZYAN_ASSERT(formatter);
+    ZYAN_ASSERT(buffer);
+    ZYAN_ASSERT(context);
+
+    ZYAN_CHECK(ZydisFormatterBasePrintPrefixes(formatter, buffer, context));
+
+    ZydisFormatterFormFacts facts;
+    ZYAN_CHECK(ZydisFormatterHelperGetFormFacts(formatter, context->instruction, &facts));
+
+    switch (facts.keyword)
+    {
+    case ZYDIS_FORMATTER_KEYWORD_NONE:
+        break;
+    case ZYDIS_FORMATTER_KEYWORD_OSZ16:
+        ZYDIS_BUFFER_APPEND_CASE(buffer, PREF_OSZ16_ATT, formatter->case_prefixes);
+        break;
+    case ZYDIS_FORMATTER_KEYWORD_OSZ32:
+        ZYDIS_BUFFER_APPEND_CASE(buffer, PREF_OSZ32_ATT, formatter->case_prefixes);
+        break;
+    case ZYDIS_FORMATTER_KEYWORD_REX_W:
+        ZYDIS_BUFFER_APPEND_CASE(buffer, PREF_REX_W_ATT, formatter->case_prefixes);
+        break;
+    }
+
+    return ZYAN_STATUS_SUCCESS;
+}
+
 ZyanStatus ZydisFormatterATTPrintRegister(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context, ZydisRegister reg)
 {
