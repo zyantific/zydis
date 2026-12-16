@@ -201,10 +201,31 @@ static ZyanStatus TestLetterCase(ZyanBool* passed)
     return ZYAN_STATUS_SUCCESS;
 }
 
+static ZyanStatus Test3DNowForm(ZyanBool* passed)
+{
+    // The two differ in the suffix opcode behind the ModRM byte alone.
+    const ZyanU8 pfadd[] = { 0x0F, 0x0F, 0xC1, 0x9E };
+    const ZyanU8 pfsub[] = { 0x0F, 0x0F, 0xC1, 0x9A };
+    ZydisDecoder decoder;
+    ZYAN_CHECK(ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64));
+    ZydisDecodedInstruction first;
+    ZydisDecodedInstruction second;
+    ZYAN_CHECK(ZydisDecoderDecodeInstruction(&decoder, ZYAN_NULL, pfadd, sizeof(pfadd), &first));
+    ZYAN_CHECK(ZydisDecoderDecodeInstruction(&decoder, ZYAN_NULL, pfsub, sizeof(pfsub), &second));
+
+    if (first.form == second.form)
+    {
+        ZYAN_PRINTF("3DNow! form: pfadd and pfsub share the form %u\n", (unsigned)first.form);
+        *passed = ZYAN_FALSE;
+    }
+    return ZYAN_STATUS_SUCCESS;
+}
+
 int main(void)
 {
     ZyanBool passed = ZYAN_TRUE;
     ZYAN_CHECK(TestSkipOperand(&passed));
     ZYAN_CHECK(TestLetterCase(&passed));
+    ZYAN_CHECK(Test3DNowForm(&passed));
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

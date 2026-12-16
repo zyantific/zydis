@@ -1543,6 +1543,14 @@ typedef struct ZydisDecodedInstruction_
      */
     ZyanU8 operand_count_visible;
     /**
+     * The number of the instruction form that the decoder matched.
+     *
+     * For internal use only. The value changes with each regeneration of the data tables and
+     * with the features that a build disables.
+     */
+    // TODO: Replace this field by the stable definition id of issue #104 once that id exists.
+    ZyanU16 form;
+    /**
      * See @ref instruction_attributes.
      */
     ZydisInstructionAttributes attributes;
