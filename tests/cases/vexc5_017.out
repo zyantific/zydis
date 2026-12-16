@@ -29,8 +29,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vaddsdq -0x24A4A73(%rbx), %xmm13, %xmm11
-   RELATIVE: vaddsdq -0x24A4A73(%rbx), %xmm13, %xmm11
+   ABSOLUTE: vaddsd -0x24A4A73(%rbx), %xmm13, %xmm11
+   RELATIVE: vaddsd -0x24A4A73(%rbx), %xmm13, %xmm11
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vaddsd xmm11, xmm13, qword ptr ds:[rbx-0x24A4A73]

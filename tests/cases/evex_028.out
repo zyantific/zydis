@@ -32,8 +32,8 @@
        MASK: k6 [MERGING]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vcvtph2dqw 0xE6(%rbx) {1to8}, %ymm30 {%k6}
-   RELATIVE: vcvtph2dqw 0xE6(%rbx) {1to8}, %ymm30 {%k6}
+   ABSOLUTE: vcvtph2dq 0xE6(%rbx) {1to8}, %ymm30 {%k6}
+   RELATIVE: vcvtph2dq 0xE6(%rbx) {1to8}, %ymm30 {%k6}
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vcvtph2dq ymm30 {k6}, word ptr ds:[rbx+0xE6] {1to8}

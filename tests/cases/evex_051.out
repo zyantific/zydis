@@ -37,8 +37,8 @@
        MASK: k0 [DISABLED]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vucomxshw 0x80(%r9), %xmm13
-   RELATIVE: vucomxshw 0x80(%r9), %xmm13
+   ABSOLUTE: vucomxsh 0x80(%r9), %xmm13
+   RELATIVE: vucomxsh 0x80(%r9), %xmm13
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vucomxsh xmm13, word ptr ds:[r9+0x80]

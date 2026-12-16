@@ -169,7 +169,7 @@ extern "C" {
  *
  * Yields the variant `<name>_UPPER` for `ZYDIS_LETTER_CASE_UPPER` and the string itself for each
  * other value. The macro pastes `name` itself instead of handing it to `ZYDIS_SHORTSTRING`, so a
- * name that a header defines as a macro, such as `FAR` or `NEAR`, is not expanded first.
+ * name that a header defines as a macro, such as `NEAR`, is not expanded first.
  */
 #define ZYDIS_SHORTSTRING_CASE(name, letter_case) \
     (((letter_case) == ZYDIS_LETTER_CASE_UPPER) ? \
@@ -184,7 +184,7 @@ extern "C" {
  * @param   letter_case The desired letter-case.
  *
  * The string branch pastes `name` itself instead of handing it to `ZYDIS_SHORTSTRING_CASE`, so a
- * name that a header defines as a macro, such as `FAR` or `NEAR`, is not expanded first.
+ * name that a header defines as a macro, such as `NEAR`, is not expanded first.
  */
 #define ZYDIS_BUFFER_APPEND_CASE(buffer, name, letter_case) \
     if ((buffer)->is_token_list) \
@@ -208,10 +208,12 @@ extern "C" {
 /**
  * Defines the `ZydisFormatterForm` data-type.
  *
- * An entry of `FORMATTER_FORMS`. Bits 0 and 1 hold the size decision of Intel style, and bit 2
- * holds the operand-size flag of Intel style.
+ * An entry of `FORMATTER_FORMS`. Bits 0 and 1 hold the template number of the form, and bit 2
+ * holds `default64`. Bits 3 to 6 hold the size decision and the two keyword flags of Intel style,
+ * bits 7 to 11 those of AT&T style with its order flag, and bits 12 and 13 the two keyword flags
+ * of MASM style.
  */
-typedef ZyanU8 ZydisFormatterForm;
+typedef ZyanU16 ZydisFormatterForm;
 
 /**
  * The mnemonic and the registers of the form imply the size of its memory operand.
@@ -224,29 +226,135 @@ typedef ZyanU8 ZydisFormatterForm;
 #define ZYDIS_FORM_SIZE_NEEDED  1
 
 /**
+ * An assembler reads the text of the form without a size at the default operand size of the
+ * mode, so the size is needed where a prefix changes the operand size.
+ */
+#define ZYDIS_FORM_SIZE_DEFAULTED 2
+
+/**
  * Packs the facts of a form into a `ZydisFormatterForm` entry.
  *
- * @param   size_intel  The size decision of Intel style.
- * @param   osz_intel   `ZYAN_TRUE`, if a 66H prefix changes what the form does in a machine mode
- *                      while its Intel text stays the same.
+ * @param   template_number The number of the name template of the form within its mnemonic.
+ * @param   default64       `ZYAN_TRUE`, if the default operand size in 64-bit mode is 64 bits.
+ * @param   size_intel      The size decision of Intel and MASM style.
+ * @param   osz_intel       The keyword flag of Intel style for a 66H prefix.
+ * @param   rexw_intel      The keyword flag of Intel style for REX.W.
+ * @param   size_att        The size decision of AT&T style.
+ * @param   osz_att         The keyword flag of AT&T style for a 66H prefix.
+ * @param   rexw_att        The keyword flag of AT&T style for REX.W.
+ * @param   order_att       `ZYAN_TRUE`, if AT&T style prints the operands in the Intel order.
+ * @param   osz_masm        The keyword flag of MASM style for a 66H prefix.
+ * @param   rexw_masm       The keyword flag of MASM style for REX.W.
  */
-#define ZYDIS_FORMATTER_FORM(size_intel, osz_intel) \
-    ((ZydisFormatterForm)((size_intel) | ((osz_intel) << 2)))
+#define ZYDIS_FORMATTER_FORM(template_number, default64, size_intel, osz_intel, rexw_intel, \
+    size_att, osz_att, rexw_att, order_att, osz_masm, rexw_masm) \
+    ((ZydisFormatterForm)((template_number) | ((default64) << 2) | ((size_intel) << 3) | \
+        ((osz_intel) << 5) | ((rexw_intel) << 6) | ((size_att) << 7) | ((osz_att) << 9) | \
+        ((rexw_att) << 10) | ((order_att) << 11) | ((osz_masm) << 12) | ((rexw_masm) << 13)))
+
+/**
+ * Returns the template number of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_TEMPLATE(form) ((form) & 0x03)
+
+/**
+ * Returns the `default64` flag of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_DEFAULT64(form) (((form) >> 2) & 0x01)
 
 /**
  * Returns the size decision of Intel style of the given `ZydisFormatterForm` entry.
  */
-#define ZYDIS_FORMATTER_FORM_SIZE_INTEL(form) ((form) & 0x03)
+#define ZYDIS_FORMATTER_FORM_SIZE_INTEL(form) (((form) >> 3) & 0x03)
 
 /**
  * Returns the operand-size flag of Intel style of the given `ZydisFormatterForm` entry.
  */
-#define ZYDIS_FORMATTER_FORM_OSZ_INTEL(form) (((form) >> 2) & 0x01)
+#define ZYDIS_FORMATTER_FORM_OSZ_INTEL(form) (((form) >> 5) & 0x01)
+
+/**
+ * Returns the REX.W flag of Intel style of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_REXW_INTEL(form) (((form) >> 6) & 0x01)
+
+/**
+ * Returns the size decision of AT&T style of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_SIZE_ATT(form) (((form) >> 7) & 0x03)
+
+/**
+ * Returns the operand-size flag of AT&T style of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_OSZ_ATT(form) (((form) >> 9) & 0x01)
+
+/**
+ * Returns the REX.W flag of AT&T style of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_REXW_ATT(form) (((form) >> 10) & 0x01)
+
+/**
+ * Returns the operand-order flag of AT&T style of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_ORDER_ATT(form) (((form) >> 11) & 0x01)
+
+/**
+ * Returns the operand-size flag of MASM style of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_OSZ_MASM(form) (((form) >> 12) & 0x01)
+
+/**
+ * Returns the REX.W flag of MASM style of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_REXW_MASM(form) (((form) >> 13) & 0x01)
 
 /**
  * The form table, with the entry of each instruction form at its form number.
  */
 extern const ZydisFormatterForm FORMATTER_FORMS[];
+
+/**
+ * Defines the `ZydisFormatterKeyword` enum.
+ *
+ * The keyword that a style prints in front of an instruction for a prefix that changed its
+ * operand size and that the rest of its text does not show.
+ */
+typedef enum ZydisFormatterKeyword_
+{
+    ZYDIS_FORMATTER_KEYWORD_NONE,
+    ZYDIS_FORMATTER_KEYWORD_OSZ16,
+    ZYDIS_FORMATTER_KEYWORD_OSZ32,
+    ZYDIS_FORMATTER_KEYWORD_REX_W
+} ZydisFormatterKeyword;
+
+/**
+ * Defines the `ZydisFormatterFormFacts` struct.
+ *
+ * The facts of the form of an instruction in the style of a formatter.
+ */
+typedef struct ZydisFormatterFormFacts_
+{
+    /**
+     * The form-table entry of the instruction.
+     */
+    ZydisFormatterForm form;
+    /**
+     * The size decision of the style.
+     */
+    ZyanU8 size;
+    /**
+     * The keyword that the style prints in front of the instruction.
+     */
+    ZydisFormatterKeyword keyword;
+    /**
+     * The operand size of the form without 66H and REX.W in the machine mode of the
+     * instruction.
+     */
+    ZyanU8 default_width;
+    /**
+     * The operand size that the text of the style spells.
+     */
+    ZyanU8 width;
+} ZydisFormatterFormFacts;
 
 /* ============================================================================================== */
 /* Helper functions                                                                               */
@@ -322,21 +430,6 @@ ZYAN_INLINE ZyanStatus ZydisFormatterBufferAppendPredefined(ZydisFormatterBuffer
 /* ---------------------------------------------------------------------------------------------- */
 
 /**
- * Returns the size to be used as explicit size suffix (`AT&T`), if required.
- *
- * @param   formatter   A pointer to the `ZydisFormatter` instance.
- * @param   context     A pointer to the `ZydisFormatterContext` struct.
- * @param   operand     The instructions first memory operand.
- *
- * @return  Returns the explicit size, if required, or `0`, if not needed.
- *
- * This function always returns a size different to `0`, if the `ZYDIS_FORMATTER_PROP_FORCE_SIZE`
- * is set to `ZYAN_TRUE`.
- */
-ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
-    ZydisFormatterContext* context, const ZydisDecodedOperand* operand);
-
-/**
  * Reads the form-table entry of the given instruction.
  *
  * @param   instruction A pointer to the `ZydisDecodedInstruction` struct.
@@ -347,6 +440,32 @@ ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
  */
 ZyanStatus ZydisFormatterHelperGetForm(const ZydisDecodedInstruction* instruction,
     ZydisFormatterForm* form);
+
+/**
+ * Reads the facts of the form of the given instruction in the style of the formatter.
+ *
+ * @param   formatter   A pointer to the `ZydisFormatter` instance.
+ * @param   instruction A pointer to the `ZydisDecodedInstruction` struct.
+ * @param   facts       Receives the form-table entry, the size decision and the keyword of the
+ *                      style, and the default and the printed operand size.
+ *
+ * @return  The status of `ZydisFormatterHelperGetForm`.
+ */
+ZyanStatus ZydisFormatterHelperGetFormFacts(const ZydisFormatter* formatter,
+    const ZydisDecodedInstruction* instruction, ZydisFormatterFormFacts* facts);
+
+/**
+ * Picks the mnemonic of the given instruction in the style of the formatter.
+ *
+ * @param   formatter   A pointer to the `ZydisFormatter` instance.
+ * @param   context     A pointer to the `ZydisFormatterContext` struct.
+ * @param   name        Receives the name, or `ZYAN_NULL` for a mnemonic behind the name tables.
+ *
+ * @return  `ZYAN_STATUS_SUCCESS`, or the status of `ZydisFormatterHelperGetFormFacts` for a
+ *          mnemonic whose name depends on its form.
+ */
+ZyanStatus ZydisFormatterHelperGetMnemonic(const ZydisFormatter* formatter,
+    const ZydisFormatterContext* context, const ZydisShortString** name);
 
 /* ---------------------------------------------------------------------------------------------- */
 

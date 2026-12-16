@@ -369,8 +369,8 @@ ZyanStatus ZydisFormatterATTPrintMnemonic(const ZydisFormatter* formatter,
     ZYAN_ASSERT(context->instruction);
     ZYAN_ASSERT(context->operands);
 
-    const ZydisShortString* mnemonic = ZydisMnemonicGetStringWrapped(
-        context->instruction->mnemonic);
+    const ZydisShortString* mnemonic;
+    ZYAN_CHECK(ZydisFormatterHelperGetMnemonic(formatter, context, &mnemonic));
     if (!mnemonic)
     {
         ZYDIS_BUFFER_APPEND_CASE(buffer, INVALID_MNEMONIC, formatter->case_mnemonic);
@@ -378,44 +378,12 @@ ZyanStatus ZydisFormatterATTPrintMnemonic(const ZydisFormatter* formatter,
     }
 
     ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_MNEMONIC);
-    if (context->instruction->meta.branch_type == ZYDIS_BRANCH_TYPE_FAR)
-    {
-        ZYAN_CHECK(ZydisStringAppendShort(&buffer->string,
-            ZYDIS_SHORTSTRING_CASE(FAR_ATT, formatter->case_mnemonic)));
-    }
-
     ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, mnemonic, formatter->case_mnemonic));
 
     if (formatter->deco_apx_nf_use_suffix && context->instruction->apx.has_nf)
     {
         ZYAN_CHECK(ZydisStringAppendShort(&buffer->string,
             ZYDIS_SHORTSTRING_CASE(NF, formatter->case_mnemonic)));
-    }
-
-    // Append operand-size suffix
-    ZyanU32 size = 0;
-    for (ZyanU8 i = 0; i < context->instruction->operand_count_visible; ++i)
-    {
-        const ZydisDecodedOperand* const operand = &context->operands[i];
-        if ((operand->type == ZYDIS_OPERAND_TYPE_MEMORY) &&
-            (operand->mem.type == ZYDIS_MEMOP_TYPE_MEM))
-        {
-            size = ZydisFormatterHelperGetExplicitSize(formatter, context, operand);
-            break;
-        }
-    }
-
-    switch (size)
-    {
-    case   8: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_8_ATT  , formatter->case_mnemonic))); break;
-    case  16: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_16_ATT , formatter->case_mnemonic))); break;
-    case  32: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_32_ATT , formatter->case_mnemonic))); break;
-    case  64: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_64_ATT , formatter->case_mnemonic))); break;
-    case 128: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_128_ATT, formatter->case_mnemonic))); break;
-    case 256: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_256_ATT, formatter->case_mnemonic))); break;
-    case 512: ZYAN_CHECK(ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING_CASE(SIZE_512_ATT, formatter->case_mnemonic))); break;
-    default:
-        break;
     }
 
     if (formatter->print_branch_size)

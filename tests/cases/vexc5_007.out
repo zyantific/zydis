@@ -30,8 +30,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vpinsrww $0x5D, -0x56(%rbp), %xmm7, %xmm14
-   RELATIVE: vpinsrww $0x5D, -0x56(%rbp), %xmm7, %xmm14
+   ABSOLUTE: vpinsrw $0x5D, -0x56(%rbp), %xmm7, %xmm14
+   RELATIVE: vpinsrw $0x5D, -0x56(%rbp), %xmm7, %xmm14
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vpinsrw xmm14, xmm7, word ptr ss:[rbp-0x56], 0x5D

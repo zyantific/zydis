@@ -43,8 +43,8 @@
         SCC: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: invvpidx (%r31), %r25
-   RELATIVE: invvpidx (%r31), %r25
+   ABSOLUTE: invvpid (%r31), %r25
+   RELATIVE: invvpid (%r31), %r25
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: invvpid r25, xmmword ptr ds:[r31]

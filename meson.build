@@ -147,6 +147,7 @@ hdrs_common = files(
 )
 
 hdrs_internal = files(
+  'include/Zydis/Internal/MnemonicData.h',
   'include/Zydis/Internal/SharedData.h',
   'include/Zydis/Internal/String.h',
 )

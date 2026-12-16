@@ -28,8 +28,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vmovssl (%rax,%rcx,1), %xmm0
-   RELATIVE: vmovssl (%rax,%rcx,1), %xmm0
+   ABSOLUTE: vmovss (%rax,%rcx,1), %xmm0
+   RELATIVE: vmovss (%rax,%rcx,1), %xmm0
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vmovss xmm0, dword ptr ds:[rax+rcx*1]

@@ -31,8 +31,8 @@
        MASK: k0 [DISABLED]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vcvthf82bf4sy %zmm3, 0x20(%rbx)
-   RELATIVE: vcvthf82bf4sy %zmm3, 0x20(%rbx)
+   ABSOLUTE: vcvthf82bf4s %zmm3, 0x20(%rbx)
+   RELATIVE: vcvthf82bf4s %zmm3, 0x20(%rbx)
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vcvthf82bf4s ymmword ptr ds:[rbx+0x20], zmm3

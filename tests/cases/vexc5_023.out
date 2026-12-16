@@ -29,8 +29,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vmulsdq (%rcx,%rdx,1), %xmm2, %xmm0
-   RELATIVE: vmulsdq (%rcx,%rdx,1), %xmm2, %xmm0
+   ABSOLUTE: vmulsd (%rcx,%rdx,1), %xmm2, %xmm0
+   RELATIVE: vmulsd (%rcx,%rdx,1), %xmm2, %xmm0
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vmulsd xmm0, xmm2, qword ptr ds:[rcx+rdx*1]

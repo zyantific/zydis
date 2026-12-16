@@ -30,8 +30,8 @@
     WRITTEN: 0x000008D5
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: enqcmdsz (%rbx), %rdx
-   RELATIVE: enqcmdsz (%rbx), %rdx
+   ABSOLUTE: enqcmds (%rbx), %rdx
+   RELATIVE: enqcmds (%rbx), %rdx
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: enqcmds rdx, zmmword ptr ds:[rbx]

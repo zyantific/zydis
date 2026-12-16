@@ -33,8 +33,8 @@
        MASK: k3 [MERGING]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vunpackbx $0x07, 0x10(%r8), %xmm13 {%k3}
-   RELATIVE: vunpackbx $0x07, 0x10(%r8), %xmm13 {%k3}
+   ABSOLUTE: vunpackb $0x07, 0x10(%r8), %xmm13 {%k3}
+   RELATIVE: vunpackb $0x07, 0x10(%r8), %xmm13 {%k3}
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vunpackb xmm13 {k3}, xmmword ptr ds:[r8+0x10], 0x07

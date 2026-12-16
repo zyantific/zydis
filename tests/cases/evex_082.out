@@ -31,8 +31,8 @@
        MASK: k0 [DISABLED]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: bsrmovlz %bsr0, -0x80(%rbx)
-   RELATIVE: bsrmovlz %bsr0, -0x80(%rbx)
+   ABSOLUTE: bsrmovl %bsr0, -0x80(%rbx)
+   RELATIVE: bsrmovl %bsr0, -0x80(%rbx)
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: bsrmovl zmmword ptr ds:[rbx-0x80], bsr0

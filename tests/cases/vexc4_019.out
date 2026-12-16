@@ -29,8 +29,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vrsqrtssl -0x5E(%r14), %xmm14, %xmm7
-   RELATIVE: vrsqrtssl -0x5E(%r14), %xmm14, %xmm7
+   ABSOLUTE: vrsqrtss -0x5E(%r14), %xmm14, %xmm7
+   RELATIVE: vrsqrtss -0x5E(%r14), %xmm14, %xmm7
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vrsqrtss xmm7, xmm14, dword ptr ds:[r14-0x5E]

@@ -29,8 +29,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vmovlpsq -0x4F7BE8AF(%rax), %xmm9, %xmm7
-   RELATIVE: vmovlpsq -0x4F7BE8AF(%rax), %xmm9, %xmm7
+   ABSOLUTE: vmovlps -0x4F7BE8AF(%rax), %xmm9, %xmm7
+   RELATIVE: vmovlps -0x4F7BE8AF(%rax), %xmm9, %xmm7
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vmovlps xmm7, xmm9, qword ptr ds:[rax-0x4F7BE8AF]

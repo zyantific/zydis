@@ -43,8 +43,8 @@
         SCC: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: enqcmdsz (%r19), %r18
-   RELATIVE: enqcmdsz (%r19), %r18
+   ABSOLUTE: enqcmds (%r19), %r18
+   RELATIVE: enqcmds (%r19), %r18
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: enqcmds r18, zmmword ptr ds:[r19]

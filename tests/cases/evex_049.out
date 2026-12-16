@@ -37,8 +37,8 @@
        MASK: k0 [DISABLED]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vcomisbf16w 0x80(%r13), %xmm6
-   RELATIVE: vcomisbf16w 0x80(%r13), %xmm6
+   ABSOLUTE: vcomisbf16 0x80(%r13), %xmm6
+   RELATIVE: vcomisbf16 0x80(%r13), %xmm6
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vcomisbf16 xmm6, word ptr ds:[r13+0x80]

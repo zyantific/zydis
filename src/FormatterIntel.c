@@ -297,8 +297,8 @@ ZyanStatus ZydisFormatterIntelPrintMnemonic(const ZydisFormatter* formatter,
     ZYAN_ASSERT(buffer);
     ZYAN_ASSERT(context);
 
-    const ZydisShortString* mnemonic = ZydisMnemonicGetStringWrapped(
-        context->instruction->mnemonic);
+    const ZydisShortString* mnemonic;
+    ZYAN_CHECK(ZydisFormatterHelperGetMnemonic(formatter, context, &mnemonic));
     if (!mnemonic)
     {
         ZYDIS_BUFFER_APPEND_CASE(buffer, INVALID_MNEMONIC, formatter->case_mnemonic);
@@ -314,17 +314,12 @@ ZyanStatus ZydisFormatterIntelPrintMnemonic(const ZydisFormatter* formatter,
             ZYDIS_SHORTSTRING_CASE(NF, formatter->case_mnemonic)));
     }
 
-    if (context->instruction->meta.branch_type == ZYDIS_BRANCH_TYPE_FAR)
-    {
-        return ZydisStringAppendShort(&buffer->string,
-            ZYDIS_SHORTSTRING_CASE(FAR, formatter->case_mnemonic));
-    }
-
     if (formatter->print_branch_size)
     {
         switch (context->instruction->meta.branch_type)
         {
         case ZYDIS_BRANCH_TYPE_NONE:
+        case ZYDIS_BRANCH_TYPE_FAR:
         case ZYDIS_BRANCH_TYPE_ABSOLUTE:
             break;
         case ZYDIS_BRANCH_TYPE_SHORT:
@@ -503,27 +498,6 @@ static ZyanBool ZydisFormatterIntelIsDynamicEVEXBroadcast(
         (context->instruction->avx.broadcast.mode != ZYDIS_BROADCAST_MODE_NONE);
 }
 #endif
-
-ZyanStatus ZydisFormatterIntelPrintMnemonicMASM(const ZydisFormatter* formatter,
-    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
-{
-    ZYAN_ASSERT(formatter);
-    ZYAN_ASSERT(buffer);
-    ZYAN_ASSERT(context);
-
-    // MASM spells a far return `retf`/`retfq` instead of appending the ` far` suffix to `ret`
-    if ((context->instruction->mnemonic == ZYDIS_MNEMONIC_RET) &&
-        (context->instruction->meta.branch_type == ZYDIS_BRANCH_TYPE_FAR))
-    {
-        ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_MNEMONIC);
-        return ZydisStringAppendShort(&buffer->string,
-            (context->instruction->operand_width == 64) ?
-                ZYDIS_SHORTSTRING_CASE(RETFQ, formatter->case_mnemonic) :
-                ZYDIS_SHORTSTRING_CASE(RETF, formatter->case_mnemonic));
-    }
-
-    return ZydisFormatterIntelPrintMnemonic(formatter, buffer, context);
-}
 
 ZyanStatus ZydisFormatterIntelFormatInstructionMASM(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)

@@ -32,8 +32,8 @@
        MASK: k0 [DISABLED]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vmovrsqx 0x10(%rdi), %xmm0
-   RELATIVE: vmovrsqx 0x10(%rdi), %xmm0
+   ABSOLUTE: vmovrsq 0x10(%rdi), %xmm0
+   RELATIVE: vmovrsq 0x10(%rdi), %xmm0
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vmovrsq xmm0, xmmword ptr ds:[rdi+0x10]

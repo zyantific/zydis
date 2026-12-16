@@ -29,8 +29,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vpslldx 0x43(%rbx), %ymm13, %ymm5
-   RELATIVE: vpslldx 0x43(%rbx), %ymm13, %ymm5
+   ABSOLUTE: vpslld 0x43(%rbx), %ymm13, %ymm5
+   RELATIVE: vpslld 0x43(%rbx), %ymm13, %ymm5
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vpslld ymm5, ymm13, xmmword ptr ds:[rbx+0x43]
