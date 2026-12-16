@@ -279,6 +279,11 @@ static const FormatTest FORMAT_TESTS[] =
         ZYDIS_STACK_WIDTH_64, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 3, { 0x66, 0xD9, 0x30 },
         "data16 fnstenv [rax]"
     },
+    {
+        "at&t operand order of enter", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 4, { 0xC8, 0x10, 0x00, 0x00 },
+        "enter $0x10, $0x00"
+    },
 };
 
 static ZyanStatus SkipOperand(const ZydisFormatter* formatter,

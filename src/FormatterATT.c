@@ -80,9 +80,16 @@ ZyanStatus ZydisFormatterATTFormatInstruction(const ZydisFormatter* formatter,
             formatter->number_format[ZYDIS_NUMERIC_BASE_DEC][1].string));
     }
 
+    // GNU as reads the operands of a few forms in the Intel order, as the two immediates of
+    // `enter`, and the form table marks them.
+    ZydisFormatterForm form;
+    ZYAN_CHECK(ZydisFormatterHelperGetForm(context->instruction, &form));
+    const ZyanBool intel_order = ZYDIS_FORMATTER_FORM_ORDER_ATT(form);
+
     const ZyanI8 c = (ZyanI8)context->instruction->operand_count_visible - 1;
-    for (ZyanI8 i = c; i >= 0; --i)
+    for (ZyanI8 n = 0; n <= c; ++n)
     {
+        const ZyanI8 i = intel_order ? n : (ZyanI8)(c - n);
         const ZydisDecodedOperand* const operand = &context->operands[i];
 
         // Print embedded-mask registers as decorator instead of a regular operand
