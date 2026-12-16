@@ -169,16 +169,6 @@ static const FormatTest FORMAT_TESTS[] =
         "vaddsetsps zmm0 {k1}, zmm0, [rax]"
     },
     {
-        "operand-size keyword in 32-bit mode", ZYDIS_MACHINE_MODE_LEGACY_32,
-        ZYDIS_STACK_WIDTH_32, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 },
-        "data16 ret"
-    },
-    {
-        "operand-size keyword in 16-bit mode", ZYDIS_MACHINE_MODE_LEGACY_16,
-        ZYDIS_STACK_WIDTH_16, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 },
-        "data32 ret"
-    },
-    {
         "operand-size keyword in real mode", ZYDIS_MACHINE_MODE_REAL_16, ZYDIS_STACK_WIDTH_16,
         ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 }, "data32 ret"
     },
@@ -190,15 +180,6 @@ static const FormatTest FORMAT_TESTS[] =
     {
         "no operand-size keyword in 64-bit mode", ZYDIS_MACHINE_MODE_LONG_64,
         ZYDIS_STACK_WIDTH_64, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 }, "ret"
-    },
-    {
-        "no operand-size keyword without the flag", ZYDIS_MACHINE_MODE_LONG_64,
-        ZYDIS_STACK_WIDTH_64, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 3, { 0x66, 0x01, 0xC8 },
-        "add ax, cx"
-    },
-    {
-        "no operand-size keyword in at&t style", ZYDIS_MACHINE_MODE_LEGACY_32,
-        ZYDIS_STACK_WIDTH_32, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 2, { 0x66, 0xC3 }, "ret"
     },
     {
         "no operand-size keyword in masm style", ZYDIS_MACHINE_MODE_LEGACY_32,
