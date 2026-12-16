@@ -51,7 +51,7 @@ The above example program generates the following output:
 007FFFFFFF400004   push rax
 007FFFFFFF400005   push qword ptr [rbp+0x0C]
 007FFFFFFF400008   push qword ptr [rbp+0x08]
-007FFFFFFF40000B   call [0x008000007588A5B1]
+007FFFFFFF40000B   call qword ptr [0x008000007588A5B1]
 007FFFFFFF400011   test eax, eax
 007FFFFFFF400013   js 0x007FFFFFFF42DB15
 ```
