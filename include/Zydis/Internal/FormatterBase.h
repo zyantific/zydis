@@ -33,6 +33,7 @@
 #define ZYDIS_FORMATTER_BASE_H
 
 #include <Zydis/Formatter.h>
+#include <Zydis/Internal/MnemonicData.h>
 #include <Zydis/Internal/String.h>
 
 #ifdef __cplusplus
@@ -308,9 +309,21 @@ typedef ZyanU16 ZydisFormatterForm;
 #define ZYDIS_FORMATTER_FORM_REXW_MASM(form) (((form) >> 13) & 0x01)
 
 /**
+ * Returns the keyword flags of the three styles of the given `ZydisFormatterForm` entry.
+ *
+ * The value is zero for a form that prints no keyword in any style.
+ */
+#define ZYDIS_FORMATTER_FORM_KEYWORDS(form) ((form) & 0x3660)
+
+/**
  * The form table, with the entry of each instruction form at its form number.
  */
 extern const ZydisFormatterForm FORMATTER_FORMS[];
+
+/**
+ * The number of entries of `FORMATTER_FORMS`.
+ */
+extern const ZyanU16 FORMATTER_FORM_COUNT;
 
 /**
  * Defines the `ZydisFormatterKeyword` enum.
@@ -438,8 +451,22 @@ ZYAN_INLINE ZyanStatus ZydisFormatterBufferAppendPredefined(ZydisFormatterBuffer
  * @return  `ZYAN_STATUS_SUCCESS`, or `ZYAN_STATUS_INVALID_ARGUMENT` for a form number that the
  *          table holds no entry for.
  */
-ZyanStatus ZydisFormatterHelperGetForm(const ZydisDecodedInstruction* instruction,
-    ZydisFormatterForm* form);
+ZYAN_INLINE ZyanStatus ZydisFormatterHelperGetForm(const ZydisDecodedInstruction* instruction,
+    ZydisFormatterForm* form)
+{
+    ZYAN_ASSERT(instruction);
+    ZYAN_ASSERT(form);
+
+    // The caller of a public formatter function fills the instruction, and this is the one place
+    // that reads the table.
+    if (instruction->form >= FORMATTER_FORM_COUNT)
+    {
+        return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+
+    *form = FORMATTER_FORMS[instruction->form];
+    return ZYAN_STATUS_SUCCESS;
+}
 
 /**
  * Reads the facts of the form of the given instruction in the style of the formatter.
@@ -455,17 +482,102 @@ ZyanStatus ZydisFormatterHelperGetFormFacts(const ZydisFormatter* formatter,
     const ZydisDecodedInstruction* instruction, ZydisFormatterFormFacts* facts);
 
 /**
+ * Returns the size decision of the given form-table entry in the style of the formatter.
+ *
+ * @param   formatter   A pointer to the `ZydisFormatter` instance.
+ * @param   form        The form-table entry.
+ *
+ * @return  The `ZYDIS_FORM_SIZE_*` value of the style. The form table holds no size decision for
+ *          MASM style, which reads the one of Intel style.
+ */
+ZYAN_INLINE ZyanU8 ZydisFormatterHelperGetSizeDecision(const ZydisFormatter* formatter,
+    ZydisFormatterForm form)
+{
+    return (formatter->style == ZYDIS_FORMATTER_STYLE_ATT) ?
+        ZYDIS_FORMATTER_FORM_SIZE_ATT(form) : ZYDIS_FORMATTER_FORM_SIZE_INTEL(form);
+}
+
+/**
+ * Picks the name of the given instruction from a record by the slot of its selector.
+ *
+ * @param   formatter   A pointer to the `ZydisFormatter` instance.
+ * @param   context     A pointer to the `ZydisFormatterContext` struct.
+ * @param   form        The form-table entry of the instruction.
+ * @param   record      The record of the name template of the form.
+ *
+ * @return  The name.
+ */
+const ZydisShortString* ZydisFormatterHelperGetRecordMnemonic(const ZydisFormatter* formatter,
+    const ZydisFormatterContext* context, ZydisFormatterForm form,
+    const ZydisMnemonicRecord* record);
+
+/**
  * Picks the mnemonic of the given instruction in the style of the formatter.
  *
  * @param   formatter   A pointer to the `ZydisFormatter` instance.
  * @param   context     A pointer to the `ZydisFormatterContext` struct.
  * @param   name        Receives the name, or `ZYAN_NULL` for a mnemonic behind the name tables.
  *
- * @return  `ZYAN_STATUS_SUCCESS`, or the status of `ZydisFormatterHelperGetFormFacts` for a
- *          mnemonic whose name depends on its form.
+ * @return  `ZYAN_STATUS_SUCCESS`, or the status of `ZydisFormatterHelperGetForm` for a mnemonic
+ *          whose name depends on its form.
  */
-ZyanStatus ZydisFormatterHelperGetMnemonic(const ZydisFormatter* formatter,
-    const ZydisFormatterContext* context, const ZydisShortString** name);
+ZYAN_INLINE ZyanStatus ZydisFormatterHelperGetMnemonic(const ZydisFormatter* formatter,
+    const ZydisFormatterContext* context, const ZydisShortString** name)
+{
+    ZYAN_ASSERT(formatter);
+    ZYAN_ASSERT(context);
+    ZYAN_ASSERT(name);
+
+    const ZydisDecodedInstruction* const instruction = context->instruction;
+    if ((ZyanUSize)instruction->mnemonic > ZYDIS_MNEMONIC_MAX_VALUE)
+    {
+        *name = ZYAN_NULL;
+        return ZYAN_STATUS_SUCCESS;
+    }
+
+    const ZyanU16* names;
+    switch (formatter->style)
+    {
+    case ZYDIS_FORMATTER_STYLE_ATT:
+        names = MNEMONIC_NAMES_ATT;
+        break;
+    case ZYDIS_FORMATTER_STYLE_INTEL_MASM:
+        names = MNEMONIC_NAMES_MASM;
+        break;
+    default:
+        names = MNEMONIC_NAMES_INTEL;
+        break;
+    }
+
+    ZyanU16 entry = names[instruction->mnemonic];
+    if (entry & ZYDIS_MNEMONIC_RECORD_FLAG)
+    {
+        ZydisFormatterForm form;
+        ZYAN_CHECK(ZydisFormatterHelperGetForm(instruction, &form));
+
+        // A mnemonic has one record per name template, in the order of the template numbers.
+        const ZydisMnemonicRecord* const record = &MNEMONIC_RECORDS[
+            (ZyanU32)(entry & ~ZYDIS_MNEMONIC_RECORD_FLAG) + ZYDIS_FORMATTER_FORM_TEMPLATE(form)];
+
+        // Most instructions take the first slot: a form whose size is implied, unless the force
+        // property asks for the letter of a memory operand, and a record with one name. Each
+        // other slot takes a call, so that this path stays short in the function that prints the
+        // name.
+        const ZyanBool first_slot = (record->selector == ZYDIS_MNEMONIC_SELECT_MEMORY) ?
+            (!formatter->force_memory_size &&
+             (ZydisFormatterHelperGetSizeDecision(formatter, form) == ZYDIS_FORM_SIZE_IMPLIED)) :
+            (record->selector == ZYDIS_MNEMONIC_SELECT_ONE);
+        if (!first_slot)
+        {
+            *name = ZydisFormatterHelperGetRecordMnemonic(formatter, context, form, record);
+            return ZYAN_STATUS_SUCCESS;
+        }
+        entry = MNEMONIC_RECORD_NAMES[record->first];
+    }
+
+    *name = (const ZydisShortString*)&MNEMONIC_POOL[entry];
+    return ZYAN_STATUS_SUCCESS;
+}
 
 /* ---------------------------------------------------------------------------------------------- */
 

@@ -40,56 +40,30 @@
 /* Instruction                                                                                    */
 /* ---------------------------------------------------------------------------------------------- */
 
-ZyanStatus ZydisFormatterATTFormatInstruction(const ZydisFormatter* formatter,
-    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
+/**
+ * Formats the visible operands of the instruction behind its mnemonic.
+ *
+ * @param   formatter       A pointer to the `ZydisFormatter` instance.
+ * @param   buffer          A pointer to the `ZydisFormatterBuffer` struct.
+ * @param   context         A pointer to the `ZydisFormatterContext` struct.
+ * @param   state_mnemonic  The state of the buffer behind the mnemonic.
+ * @param   intel_order     `ZYAN_TRUE` to walk the operands from the first to the last, and
+ *                          `ZYAN_FALSE` to walk them from the last to the first.
+ *
+ * @return  A zyan status code.
+ *
+ * Each caller passes a constant order, so that the compiler folds it and the loop of the caller
+ * walks in one direction.
+ */
+ZYAN_FORCE_INLINE ZyanStatus ZydisFormatterATTFormatOperands(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context, ZyanUPointer state_mnemonic,
+    ZyanBool intel_order)
 {
-    ZYAN_ASSERT(formatter);
-    ZYAN_ASSERT(buffer);
-    ZYAN_ASSERT(context);
-    ZYAN_ASSERT(context->instruction);
-    ZYAN_ASSERT(context->operands);
-
-    // The APX decorators exist on EVEX-encoded instructions only, like the mask and broadcast
-    // decorators below. Every other encoding would pay two indirect calls that print nothing.
-    if ((context->instruction->encoding == ZYDIS_INSTRUCTION_ENCODING_EVEX) &&
-        !formatter->deco_apx_nf_use_suffix)
+    const ZyanI8 count = (ZyanI8)context->instruction->operand_count_visible;
+    const ZyanI8 end = intel_order ? count : -1;
+    const ZyanI8 step = intel_order ? 1 : -1;
+    for (ZyanI8 i = intel_order ? 0 : (ZyanI8)(count - 1); i != end; i = (ZyanI8)(i + step))
     {
-        ZYAN_CHECK(formatter->func_print_decorator(formatter, buffer, context, ZYDIS_DECORATOR_APX_NF));
-    }
-
-    ZYAN_CHECK(formatter->func_print_prefixes(formatter, buffer, context));
-    ZYAN_CHECK(formatter->func_print_mnemonic(formatter, buffer, context));
-    
-    if ((context->instruction->encoding == ZYDIS_INSTRUCTION_ENCODING_EVEX) &&
-        !formatter->deco_apx_dfv_use_immediate)
-    {
-        ZYAN_CHECK(formatter->func_print_decorator(formatter, buffer, context, ZYDIS_DECORATOR_APX_DFV));
-    }
-
-    ZyanUPointer state_mnemonic;
-    ZYDIS_BUFFER_REMEMBER(buffer, state_mnemonic);
-
-    if (formatter->deco_apx_dfv_use_immediate && (context->instruction->apx.scc != ZYDIS_SCC_NONE))
-    {
-        ZYDIS_BUFFER_APPEND(buffer, DELIM_MNEMONIC);
-        ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_IMMEDIATE);
-        ZYDIS_BUFFER_APPEND(buffer, IMMEDIATE);
-        ZYAN_CHECK(ZydisStringAppendDecU(&buffer->string,
-            context->instruction->apx.default_flags, 0,
-            formatter->number_format[ZYDIS_NUMERIC_BASE_DEC][0].string,
-            formatter->number_format[ZYDIS_NUMERIC_BASE_DEC][1].string));
-    }
-
-    // GNU as reads the operands of a few forms in the Intel order, as the two immediates of
-    // `enter`, and the form table marks them.
-    ZydisFormatterForm form;
-    ZYAN_CHECK(ZydisFormatterHelperGetForm(context->instruction, &form));
-    const ZyanBool intel_order = ZYDIS_FORMATTER_FORM_ORDER_ATT(form);
-
-    const ZyanI8 c = (ZyanI8)context->instruction->operand_count_visible - 1;
-    for (ZyanI8 n = 0; n <= c; ++n)
-    {
-        const ZyanI8 i = intel_order ? n : (ZyanI8)(c - n);
         const ZydisDecodedOperand* const operand = &context->operands[i];
 
         // Print embedded-mask registers as decorator instead of a regular operand
@@ -223,6 +197,77 @@ ZyanStatus ZydisFormatterATTFormatInstruction(const ZydisFormatter* formatter,
     }
 
     return ZYAN_STATUS_SUCCESS;
+}
+
+/**
+ * Formats the visible operands of a form whose operands GNU as reads in the Intel order.
+ *
+ * @param   formatter       A pointer to the `ZydisFormatter` instance.
+ * @param   buffer          A pointer to the `ZydisFormatterBuffer` struct.
+ * @param   context         A pointer to the `ZydisFormatterContext` struct.
+ * @param   state_mnemonic  The state of the buffer behind the mnemonic.
+ *
+ * @return  A zyan status code.
+ */
+ZYAN_NOINLINE static ZyanStatus ZydisFormatterATTFormatOperandsIntelOrder(
+    const ZydisFormatter* formatter, ZydisFormatterBuffer* buffer, ZydisFormatterContext* context,
+    ZyanUPointer state_mnemonic)
+{
+    return ZydisFormatterATTFormatOperands(formatter, buffer, context, state_mnemonic, ZYAN_TRUE);
+}
+
+ZyanStatus ZydisFormatterATTFormatInstruction(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
+{
+    ZYAN_ASSERT(formatter);
+    ZYAN_ASSERT(buffer);
+    ZYAN_ASSERT(context);
+    ZYAN_ASSERT(context->instruction);
+    ZYAN_ASSERT(context->operands);
+
+    // The APX decorators exist on EVEX-encoded instructions only, like the mask and broadcast
+    // decorators below. Every other encoding would pay two indirect calls that print nothing.
+    if ((context->instruction->encoding == ZYDIS_INSTRUCTION_ENCODING_EVEX) &&
+        !formatter->deco_apx_nf_use_suffix)
+    {
+        ZYAN_CHECK(formatter->func_print_decorator(formatter, buffer, context, ZYDIS_DECORATOR_APX_NF));
+    }
+
+    ZYAN_CHECK(formatter->func_print_prefixes(formatter, buffer, context));
+    ZYAN_CHECK(formatter->func_print_mnemonic(formatter, buffer, context));
+
+    if ((context->instruction->encoding == ZYDIS_INSTRUCTION_ENCODING_EVEX) &&
+        !formatter->deco_apx_dfv_use_immediate)
+    {
+        ZYAN_CHECK(formatter->func_print_decorator(formatter, buffer, context, ZYDIS_DECORATOR_APX_DFV));
+    }
+
+    ZyanUPointer state_mnemonic;
+    ZYDIS_BUFFER_REMEMBER(buffer, state_mnemonic);
+
+    if (formatter->deco_apx_dfv_use_immediate && (context->instruction->apx.scc != ZYDIS_SCC_NONE))
+    {
+        ZYDIS_BUFFER_APPEND(buffer, DELIM_MNEMONIC);
+        ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_IMMEDIATE);
+        ZYDIS_BUFFER_APPEND(buffer, IMMEDIATE);
+        ZYAN_CHECK(ZydisStringAppendDecU(&buffer->string,
+            context->instruction->apx.default_flags, 0,
+            formatter->number_format[ZYDIS_NUMERIC_BASE_DEC][0].string,
+            formatter->number_format[ZYDIS_NUMERIC_BASE_DEC][1].string));
+    }
+
+    // GNU as reads the operands of a few forms in the Intel order, as the two immediates of
+    // `enter`, and the form table marks them. Their loop stands in a function of its own, so
+    // that the loop of each other form walks from the last operand to the first alone.
+    ZydisFormatterForm form;
+    ZYAN_CHECK(ZydisFormatterHelperGetForm(context->instruction, &form));
+    if (ZYDIS_FORMATTER_FORM_ORDER_ATT(form))
+    {
+        return ZydisFormatterATTFormatOperandsIntelOrder(formatter, buffer, context,
+            state_mnemonic);
+    }
+
+    return ZydisFormatterATTFormatOperands(formatter, buffer, context, state_mnemonic, ZYAN_FALSE);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -415,13 +460,18 @@ ZyanStatus ZydisFormatterATTPrintMnemonic(const ZydisFormatter* formatter,
     return ZYAN_STATUS_SUCCESS;
 }
 
-ZyanStatus ZydisFormatterATTPrintPrefixes(const ZydisFormatter* formatter,
-    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
+/**
+ * Prints the prefixes of the instruction and the keyword of its form behind them.
+ *
+ * @param   formatter   A pointer to the `ZydisFormatter` instance.
+ * @param   buffer      A pointer to the `ZydisFormatterBuffer` struct.
+ * @param   context     A pointer to the `ZydisFormatterContext` struct.
+ *
+ * @return  A zyan status code.
+ */
+ZYAN_NOINLINE static ZyanStatus ZydisFormatterATTPrintPrefixesWithKeyword(
+    const ZydisFormatter* formatter, ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
 {
-    ZYAN_ASSERT(formatter);
-    ZYAN_ASSERT(buffer);
-    ZYAN_ASSERT(context);
-
     ZYAN_CHECK(ZydisFormatterBasePrintPrefixes(formatter, buffer, context));
 
     ZydisFormatterFormFacts facts;
@@ -443,6 +493,25 @@ ZyanStatus ZydisFormatterATTPrintPrefixes(const ZydisFormatter* formatter,
     }
 
     return ZYAN_STATUS_SUCCESS;
+}
+
+ZyanStatus ZydisFormatterATTPrintPrefixes(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
+{
+    ZYAN_ASSERT(formatter);
+    ZYAN_ASSERT(buffer);
+    ZYAN_ASSERT(context);
+
+    // A keyword needs a keyword flag, and most forms carry none in any style. The path of a
+    // form with a flag stands in a function of its own, so that this one needs no stack frame.
+    ZydisFormatterForm form;
+    if (ZYAN_SUCCESS(ZydisFormatterHelperGetForm(context->instruction, &form)) &&
+        !ZYDIS_FORMATTER_FORM_KEYWORDS(form))
+    {
+        return ZydisFormatterBasePrintPrefixes(formatter, buffer, context);
+    }
+
+    return ZydisFormatterATTPrintPrefixesWithKeyword(formatter, buffer, context);
 }
 
 ZyanStatus ZydisFormatterATTPrintRegister(const ZydisFormatter* formatter,

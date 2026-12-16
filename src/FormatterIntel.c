@@ -336,13 +336,18 @@ ZyanStatus ZydisFormatterIntelPrintMnemonic(const ZydisFormatter* formatter,
     return ZYAN_STATUS_SUCCESS;
 }
 
-ZyanStatus ZydisFormatterIntelPrintPrefixes(const ZydisFormatter* formatter,
-    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
+/**
+ * Prints the prefixes of the instruction and the keyword of its form behind them.
+ *
+ * @param   formatter   A pointer to the `ZydisFormatter` instance.
+ * @param   buffer      A pointer to the `ZydisFormatterBuffer` struct.
+ * @param   context     A pointer to the `ZydisFormatterContext` struct.
+ *
+ * @return  A zyan status code.
+ */
+ZYAN_NOINLINE static ZyanStatus ZydisFormatterIntelPrintPrefixesWithKeyword(
+    const ZydisFormatter* formatter, ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
 {
-    ZYAN_ASSERT(formatter);
-    ZYAN_ASSERT(buffer);
-    ZYAN_ASSERT(context);
-
     ZYAN_CHECK(ZydisFormatterBasePrintPrefixes(formatter, buffer, context));
 
     ZydisFormatterFormFacts facts;
@@ -366,6 +371,25 @@ ZyanStatus ZydisFormatterIntelPrintPrefixes(const ZydisFormatter* formatter,
     }
 
     return ZYAN_STATUS_SUCCESS;
+}
+
+ZyanStatus ZydisFormatterIntelPrintPrefixes(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
+{
+    ZYAN_ASSERT(formatter);
+    ZYAN_ASSERT(buffer);
+    ZYAN_ASSERT(context);
+
+    // A keyword needs a keyword flag, and most forms carry none in any style. The path of a
+    // form with a flag stands in a function of its own, so that this one needs no stack frame.
+    ZydisFormatterForm form;
+    if (ZYAN_SUCCESS(ZydisFormatterHelperGetForm(context->instruction, &form)) &&
+        !ZYDIS_FORMATTER_FORM_KEYWORDS(form))
+    {
+        return ZydisFormatterBasePrintPrefixes(formatter, buffer, context);
+    }
+
+    return ZydisFormatterIntelPrintPrefixesWithKeyword(formatter, buffer, context);
 }
 
 ZyanStatus ZydisFormatterIntelPrintRegister(const ZydisFormatter* formatter,
@@ -438,22 +462,29 @@ ZyanStatus ZydisFormatterIntelPrintTypecast(const ZydisFormatter* formatter,
     ZYAN_ASSERT(buffer);
     ZYAN_ASSERT(context);
 
-    ZydisFormatterFormFacts facts;
-    ZYAN_CHECK(ZydisFormatterHelperGetFormFacts(formatter, context->instruction, &facts));
-    if (!formatter->force_memory_size && (facts.size == ZYDIS_FORM_SIZE_IMPLIED))
+    ZydisFormatterForm form;
+    ZYAN_CHECK(ZydisFormatterHelperGetForm(context->instruction, &form));
+    if (!formatter->force_memory_size &&
+        (ZydisFormatterHelperGetSizeDecision(formatter, form) == ZYDIS_FORM_SIZE_IMPLIED))
     {
         return ZYAN_STATUS_SUCCESS;
     }
 
     ZyanU32 size = context->operand->size;
-    if (context->operands && (facts.keyword != ZYDIS_FORMATTER_KEYWORD_NONE) &&
-        (context->instruction->meta.branch_type != ZYDIS_BRANCH_TYPE_NONE))
+    if (context->operands && (context->instruction->meta.branch_type != ZYDIS_BRANCH_TYPE_NONE) &&
+        ZYDIS_FORMATTER_FORM_KEYWORDS(form))
     {
         // The keyword applies its prefix to the instruction behind it, so the operand of a branch
         // takes its size at the default operand size of the form. An operand formatted alone has
         // no keyword beside it and keeps its size. The operand of `fnstenv` and its siblings keeps
-        // its size too, which no typecast word names.
-        size = size + facts.default_width - context->instruction->operand_width;
+        // its size too, which no typecast word names. Only a form with a keyword flag can print
+        // a keyword, so each other form needs no facts.
+        ZydisFormatterFormFacts facts;
+        ZYAN_CHECK(ZydisFormatterHelperGetFormFacts(formatter, context->instruction, &facts));
+        if (facts.keyword != ZYDIS_FORMATTER_KEYWORD_NONE)
+        {
+            size = size + facts.default_width - context->instruction->operand_width;
+        }
     }
 
     switch (size)
