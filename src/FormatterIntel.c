@@ -411,7 +411,17 @@ ZyanStatus ZydisFormatterIntelPrintTypecast(const ZydisFormatter* formatter,
     ZYAN_ASSERT(buffer);
     ZYAN_ASSERT(context);
 
-    switch (ZydisFormatterHelperGetExplicitSize(formatter, context, context->operand))
+    if (!formatter->force_memory_size)
+    {
+        ZydisFormatterForm form;
+        ZYAN_CHECK(ZydisFormatterHelperGetForm(context->instruction, &form));
+        if (ZYDIS_FORMATTER_FORM_SIZE_INTEL(form) == ZYDIS_FORM_SIZE_IMPLIED)
+        {
+            return ZYAN_STATUS_SUCCESS;
+        }
+    }
+
+    switch (context->operand->size)
     {
     case   8: ZYDIS_BUFFER_APPEND_CASE(buffer, SIZE_8_INTEL,   formatter->case_typecasts); break;
     case  16: ZYDIS_BUFFER_APPEND_CASE(buffer, SIZE_16_INTEL,  formatter->case_typecasts); break;

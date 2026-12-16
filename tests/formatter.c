@@ -77,7 +77,7 @@ static const LetterCaseTest LETTER_CASE_TESTS[] =
     },
     {
         "far suffix", ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC,
-        ZYAN_FALSE, 2, { 0xFF, 0x18 }, "CALL FAR [rax]"
+        ZYAN_FALSE, 2, { 0xFF, 0x18 }, "CALL FAR fword ptr [rax]"
     },
     {
         "masm far return", ZYDIS_FORMATTER_STYLE_INTEL_MASM,
@@ -94,12 +94,84 @@ static const LetterCaseTest LETTER_CASE_TESTS[] =
     },
 };
 
+typedef struct FormatTest_
+{
+    const char* name;
+    ZydisMachineMode machine_mode;
+    ZydisStackWidth stack_width;
+    // No MVEX instruction decodes without the decoder mode KNC.
+    ZyanBool knc;
+    ZydisFormatterStyle style;
+    ZyanU8 length;
+    ZyanU8 data[6];
+    const char* expected;
+} FormatTest;
+
+static const FormatTest FORMAT_TESTS[] =
+{
+    {
+        "single memory operand", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0xFF, 0x00 }, "inc dword ptr [rax]"
+    },
+    {
+        "size of the register operand", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 5, { 0xF2, 0x48, 0x0F, 0x2A, 0x00 },
+        "cvtsi2sd xmm0, qword ptr [rax]"
+    },
+    {
+        "implied size", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_INTEL, 4, { 0xF3, 0x0F, 0x10, 0x00 }, "movss xmm0, [rax]"
+    },
+    {
+        "vex form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_INTEL, 4, { 0xC5, 0xF9, 0x5A, 0x00 },
+        "vcvtpd2ps xmm0, xmmword ptr [rax]"
+    },
+    {
+        "evex form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_INTEL, 6, { 0x62, 0xF1, 0xFD, 0x08, 0x5A, 0x00 },
+        "vcvtpd2ps xmm0, xmmword ptr [rax]"
+    },
+    {
+        "rex2 form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_INTEL, 4, { 0xD5, 0x00, 0xFF, 0x00 }, "inc dword ptr [rax]"
+    },
+    {
+        "3dnow form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_INTEL, 4, { 0x0F, 0x0F, 0x00, 0xA0 }, "pfcmpgt mm0, [rax]"
+    },
+    {
+        "xop form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_INTEL, 5, { 0x8F, 0xE9, 0x78, 0x01, 0x30 }, "blsic eax, [rax]"
+    },
+    {
+        "mvex form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_TRUE,
+        ZYDIS_FORMATTER_STYLE_INTEL, 6, { 0x62, 0xF2, 0x79, 0x09, 0xCC, 0x00 },
+        "vaddsetsps zmm0 {k1}, zmm0, [rax]"
+    },
+};
+
 static ZyanStatus SkipOperand(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
 {
     ZYAN_UNUSED(formatter);
     ZYAN_UNUSED(buffer);
     return context->operand->id == 1 ? ZYDIS_STATUS_SKIP_TOKEN : ZYAN_STATUS_SUCCESS;
+}
+
+static ZyanStatus JoinTokens(const ZydisFormatterToken* token, char* joined)
+{
+    ZyanString string;
+    ZYAN_CHECK(ZyanStringInitCustomBuffer(&string, joined, OUTPUT_SIZE));
+    do
+    {
+        ZydisTokenType type;
+        const char* value;
+        ZYAN_CHECK(ZydisFormatterTokenGetValue(token, &type, &value));
+        ZYAN_CHECK(ZyanStringAppendFormat(&string, "%s", value));
+    } while (ZYAN_SUCCESS(ZydisFormatterTokenNext(&token)));
+
+    return ZYAN_STATUS_SUCCESS;
 }
 
 static ZyanStatus FormatAndTokenize(const ZydisFormatter* formatter,
@@ -114,17 +186,7 @@ static ZyanStatus FormatAndTokenize(const ZydisFormatter* formatter,
     ZYAN_CHECK(ZydisFormatterTokenizeInstruction(formatter, instruction, operands,
         instruction->operand_count_visible, buffer, sizeof(buffer), 0, &token, ZYAN_NULL));
 
-    ZyanString string;
-    ZYAN_CHECK(ZyanStringInitCustomBuffer(&string, tokenized, OUTPUT_SIZE));
-    do
-    {
-        ZydisTokenType type;
-        const char* value;
-        ZYAN_CHECK(ZydisFormatterTokenGetValue(token, &type, &value));
-        ZYAN_CHECK(ZyanStringAppendFormat(&string, "%s", value));
-    } while (ZYAN_SUCCESS(ZydisFormatterTokenNext(&token)));
-
-    return ZYAN_STATUS_SUCCESS;
+    return JoinTokens(token, tokenized);
 }
 
 static ZyanStatus TestSkipOperand(ZyanBool* passed)
@@ -221,11 +283,105 @@ static ZyanStatus Test3DNowForm(ZyanBool* passed)
     return ZYAN_STATUS_SUCCESS;
 }
 
+static ZyanStatus TestFormat(ZyanBool* passed)
+{
+    for (ZyanUSize i = 0; i < ZYAN_ARRAY_LENGTH(FORMAT_TESTS); ++i)
+    {
+        const FormatTest* test = &FORMAT_TESTS[i];
+        ZydisDecoder decoder;
+        ZYAN_CHECK(ZydisDecoderInit(&decoder, test->machine_mode, test->stack_width));
+        if (test->knc)
+        {
+            ZYAN_CHECK(ZydisDecoderEnableMode(&decoder, ZYDIS_DECODER_MODE_KNC, ZYAN_TRUE));
+        }
+        ZydisDecodedInstruction instruction;
+        ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+        ZYAN_CHECK(ZydisDecoderDecodeFull(&decoder, test->data, test->length, &instruction,
+            operands));
+
+        ZydisFormatter formatter;
+        ZYAN_CHECK(ZydisFormatterInit(&formatter, test->style));
+
+        char formatted[OUTPUT_SIZE];
+        char tokenized[OUTPUT_SIZE];
+        ZYAN_CHECK(FormatAndTokenize(&formatter, &instruction, operands, formatted, tokenized));
+
+        if (ZYAN_STRCMP(formatted, test->expected) || ZYAN_STRCMP(tokenized, test->expected))
+        {
+            ZYAN_PRINTF("%s: expected '%s', formatted '%s', tokenized '%s'\n", test->name,
+                test->expected, formatted, tokenized);
+            *passed = ZYAN_FALSE;
+        }
+    }
+    return ZYAN_STATUS_SUCCESS;
+}
+
+static ZyanStatus TestFormatOperandAlone(ZyanBool* passed)
+{
+    const ZyanU8 data[] = { 0xFF, 0x00 };
+    ZydisDecoder decoder;
+    ZydisDecodedInstruction instruction;
+    ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+    ZYAN_CHECK(ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64));
+    ZYAN_CHECK(ZydisDecoderDecodeFull(&decoder, data, sizeof(data), &instruction, operands));
+
+    ZydisFormatter formatter;
+    ZYAN_CHECK(ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL));
+
+    char formatted[OUTPUT_SIZE];
+    ZYAN_CHECK(ZydisFormatterFormatOperand(&formatter, &instruction, &operands[0], formatted,
+        OUTPUT_SIZE, 0, ZYAN_NULL));
+
+    ZyanU8 buffer[256];
+    const ZydisFormatterToken* token;
+    ZYAN_CHECK(ZydisFormatterTokenizeOperand(&formatter, &instruction, &operands[0], buffer,
+        sizeof(buffer), 0, &token, ZYAN_NULL));
+    char tokenized[OUTPUT_SIZE];
+    ZYAN_CHECK(JoinTokens(token, tokenized));
+
+    const char* expected = "dword ptr [rax]";
+    if (ZYAN_STRCMP(formatted, expected) || ZYAN_STRCMP(tokenized, expected))
+    {
+        ZYAN_PRINTF("Operand alone: expected '%s', formatted '%s', tokenized '%s'\n", expected,
+            formatted, tokenized);
+        *passed = ZYAN_FALSE;
+    }
+    return ZYAN_STATUS_SUCCESS;
+}
+
+static ZyanStatus TestFormBehindTable(ZyanBool* passed)
+{
+    const ZyanU8 data[] = { 0xFF, 0x00 };
+    ZydisDecoder decoder;
+    ZydisDecodedInstruction instruction;
+    ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+    ZYAN_CHECK(ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64));
+    ZYAN_CHECK(ZydisDecoderDecodeFull(&decoder, data, sizeof(data), &instruction, operands));
+    instruction.form = 0xFFFF;
+
+    ZydisFormatter formatter;
+    ZYAN_CHECK(ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL));
+
+    char formatted[OUTPUT_SIZE];
+    const ZyanStatus status = ZydisFormatterFormatInstruction(&formatter, &instruction, operands,
+        instruction.operand_count_visible, formatted, OUTPUT_SIZE, 0, ZYAN_NULL);
+    if (status != ZYAN_STATUS_INVALID_ARGUMENT)
+    {
+        ZYAN_PRINTF("Form behind the table: expected status 0x%08X, got 0x%08X\n",
+            (unsigned)ZYAN_STATUS_INVALID_ARGUMENT, (unsigned)status);
+        *passed = ZYAN_FALSE;
+    }
+    return ZYAN_STATUS_SUCCESS;
+}
+
 int main(void)
 {
     ZyanBool passed = ZYAN_TRUE;
     ZYAN_CHECK(TestSkipOperand(&passed));
     ZYAN_CHECK(TestLetterCase(&passed));
     ZYAN_CHECK(Test3DNowForm(&passed));
+    ZYAN_CHECK(TestFormat(&passed));
+    ZYAN_CHECK(TestFormatOperandAlone(&passed));
+    ZYAN_CHECK(TestFormBehindTable(&passed));
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -202,6 +202,53 @@ extern "C" {
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
+/* Form table                                                                                     */
+/* ============================================================================================== */
+
+/**
+ * Defines the `ZydisFormatterForm` data-type.
+ *
+ * An entry of `FORMATTER_FORMS`. Bits 0 and 1 hold the size decision of Intel style, and bit 2
+ * holds the operand-size flag of Intel style.
+ */
+typedef ZyanU8 ZydisFormatterForm;
+
+/**
+ * The mnemonic and the registers of the form imply the size of its memory operand.
+ */
+#define ZYDIS_FORM_SIZE_IMPLIED 0
+
+/**
+ * The text of the form is ambiguous without the size of its memory operand.
+ */
+#define ZYDIS_FORM_SIZE_NEEDED  1
+
+/**
+ * Packs the facts of a form into a `ZydisFormatterForm` entry.
+ *
+ * @param   size_intel  The size decision of Intel style.
+ * @param   osz_intel   `ZYAN_TRUE`, if a 66H prefix changes what the form does in a machine mode
+ *                      while its Intel text stays the same.
+ */
+#define ZYDIS_FORMATTER_FORM(size_intel, osz_intel) \
+    ((ZydisFormatterForm)((size_intel) | ((osz_intel) << 2)))
+
+/**
+ * Returns the size decision of Intel style of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_SIZE_INTEL(form) ((form) & 0x03)
+
+/**
+ * Returns the operand-size flag of Intel style of the given `ZydisFormatterForm` entry.
+ */
+#define ZYDIS_FORMATTER_FORM_OSZ_INTEL(form) (((form) >> 2) & 0x01)
+
+/**
+ * The form table, with the entry of each instruction form at its form number.
+ */
+extern const ZydisFormatterForm FORMATTER_FORMS[];
+
+/* ============================================================================================== */
 /* Helper functions                                                                               */
 /* ============================================================================================== */
 
@@ -275,8 +322,7 @@ ZYAN_INLINE ZyanStatus ZydisFormatterBufferAppendPredefined(ZydisFormatterBuffer
 /* ---------------------------------------------------------------------------------------------- */
 
 /**
- * Returns the size to be used as explicit size suffix (`AT&T`) or explicit typecast
- * (`INTEL`), if required.
+ * Returns the size to be used as explicit size suffix (`AT&T`), if required.
  *
  * @param   formatter   A pointer to the `ZydisFormatter` instance.
  * @param   context     A pointer to the `ZydisFormatterContext` struct.
@@ -289,6 +335,18 @@ ZYAN_INLINE ZyanStatus ZydisFormatterBufferAppendPredefined(ZydisFormatterBuffer
  */
 ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
     ZydisFormatterContext* context, const ZydisDecodedOperand* operand);
+
+/**
+ * Reads the form-table entry of the given instruction.
+ *
+ * @param   instruction A pointer to the `ZydisDecodedInstruction` struct.
+ * @param   form        Receives the entry at the form number of the instruction.
+ *
+ * @return  `ZYAN_STATUS_SUCCESS`, or `ZYAN_STATUS_INVALID_ARGUMENT` for a form number that the
+ *          table holds no entry for.
+ */
+ZyanStatus ZydisFormatterHelperGetForm(const ZydisDecodedInstruction* instruction,
+    ZydisFormatterForm* form);
 
 /* ---------------------------------------------------------------------------------------------- */
 
