@@ -253,14 +253,6 @@ static ZyanU8 ZydisFormatterGetMemorySlot(const ZydisFormatter* formatter,
 {
     const ZyanU8 size = ZydisFormatterHelperGetSizeDecision(formatter, form);
 
-    // The force property adds the letter of a memory operand alone, since the letter of the
-    // operand size on a form without one names another form, as `flds` does for `fld %st1`.
-    // Without it an implied size takes the bare name, whatever the operands are.
-    if ((size == ZYDIS_FORM_SIZE_IMPLIED) && !formatter->force_memory_size)
-    {
-        return 0;
-    }
-
     const ZydisDecodedOperand* memory = ZYAN_NULL;
     for (ZyanU8 i = 0; i < context->instruction->operand_count_visible; ++i)
     {
@@ -274,6 +266,8 @@ static ZyanU8 ZydisFormatterGetMemorySlot(const ZydisFormatter* formatter,
         }
     }
 
+    // The force property adds the letter of a memory operand alone, since the letter of the
+    // operand size on a form without one names another form, as `flds` does for `fld %st1`.
     if (memory && (formatter->force_memory_size || (size == ZYDIS_FORM_SIZE_NEEDED)))
     {
         return ZydisFormatterGetMemorySizeSlot(memory->size);
