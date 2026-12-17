@@ -224,6 +224,11 @@ static const FormatTest FORMAT_TESTS[] =
         "data16 ret"
     },
     {
+        "rex.w keyword in masm style", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL_MASM, 3, { 0x48, 0xFF, 0x28 },
+        "rex64 jmp fword ptr [rax]"
+    },
+    {
         "at&t letter of a needed size", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
         ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 2, { 0xFF, 0x00 }, "incl (%rax)"
     },
