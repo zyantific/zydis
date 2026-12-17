@@ -143,6 +143,23 @@ ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
     return 0;
 }
 
+ZyanStatus ZydisFormatterHelperPrintRegisterX87(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisRegister reg)
+{
+    ZYAN_ASSERT(formatter);
+    ZYAN_ASSERT(buffer);
+    ZYAN_ASSERT((reg >= ZYDIS_REGISTER_ST0) && (reg <= ZYDIS_REGISTER_ST7));
+
+    ZYDIS_MAKE_SHORTSTRING(REG_ST, "st(");
+    ZYDIS_MAKE_SHORTSTRING(PAREN_CLOSE, ")");
+
+    ZYAN_CHECK(ZydisStringAppendShortCase(&buffer->string, ZYDIS_SHORTSTRING(REG_ST),
+        formatter->case_registers));
+    ZYAN_CHECK(ZydisStringAppendDecU(&buffer->string, (ZyanU64)(reg - ZYDIS_REGISTER_ST0), 0,
+        (const ZyanStringView*)ZYAN_NULL, (const ZyanStringView*)ZYAN_NULL));
+    return ZydisStringAppendShort(&buffer->string, ZYDIS_SHORTSTRING(PAREN_CLOSE));
+}
+
 /* ============================================================================================== */
 /* Formatter functions                                                                            */
 /* ============================================================================================== */

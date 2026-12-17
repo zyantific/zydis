@@ -76,6 +76,9 @@ ZyanStatus ZydisFormatterIntelFormatInstructionMASM(const ZydisFormatter* format
 ZyanStatus ZydisFormatterIntelPrintMnemonicMASM(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context);
 
+ZyanStatus ZydisFormatterIntelPrintRegisterMASM(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context, ZydisRegister reg);
+
 ZyanStatus ZydisFormatterIntelPrintAddressMASM(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context);
 
@@ -262,7 +265,7 @@ static const ZydisFormatter FORMATTER_INTEL_MASM =
     /* func_format_operand_ptr    */ &ZydisFormatterBaseFormatOperandPTR,
     /* func_format_operand_imm    */ &ZydisFormatterBaseFormatOperandIMM,
     /* func_print_mnemonic        */ &ZydisFormatterIntelPrintMnemonicMASM,
-    /* func_print_register        */ &ZydisFormatterIntelPrintRegister,
+    /* func_print_register        */ &ZydisFormatterIntelPrintRegisterMASM,
     /* func_print_address_abs     */ &ZydisFormatterIntelPrintAddressMASM,
     /* func_print_address_rel     */ &ZydisFormatterIntelPrintAddressMASM,
     /* func_print_disp            */ &ZydisFormatterIntelPrintDISP,

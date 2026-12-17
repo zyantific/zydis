@@ -359,6 +359,24 @@ ZyanStatus ZydisFormatterIntelPrintRegister(const ZydisFormatter* formatter,
     return ZydisStringAppendShortCase(&buffer->string, str, formatter->case_registers);
 }
 
+ZyanStatus ZydisFormatterIntelPrintRegisterMASM(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context, ZydisRegister reg)
+{
+    ZYAN_ASSERT(formatter);
+    ZYAN_ASSERT(buffer);
+    ZYAN_ASSERT(context);
+
+    if ((reg >= ZYDIS_REGISTER_ST0) && (reg <= ZYDIS_REGISTER_ST7))
+    {
+        // `MASM` spells the x87 stack registers `st(0)` to `st(7)` and has no symbol for the bare
+        // `st0` form used by the shared register strings
+        ZYDIS_BUFFER_APPEND_TOKEN(buffer, ZYDIS_TOKEN_REGISTER);
+        return ZydisFormatterHelperPrintRegisterX87(formatter, buffer, reg);
+    }
+
+    return ZydisFormatterIntelPrintRegister(formatter, buffer, context, reg);
+}
+
 ZyanStatus ZydisFormatterIntelPrintDISP(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
 {

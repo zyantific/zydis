@@ -449,6 +449,12 @@ ZyanStatus ZydisFormatterATTPrintRegister(const ZydisFormatter* formatter,
     ZYAN_ASSERT(context);
 
     ZYDIS_BUFFER_APPEND(buffer, REGISTER);
+    if ((reg >= ZYDIS_REGISTER_ST0) && (reg <= ZYDIS_REGISTER_ST7))
+    {
+        // `gas` spells the x87 stack registers `%st(0)` to `%st(7)` and rejects the bare `%st0`
+        // form used by the shared register strings
+        return ZydisFormatterHelperPrintRegisterX87(formatter, buffer, reg);
+    }
     const ZydisShortString* str = ZydisRegisterGetStringWrapped(reg);
     if (!str)
     {

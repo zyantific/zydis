@@ -75,6 +75,16 @@ static const LetterCaseTest LETTER_CASE_TESTS[] =
         ZYDIS_FORMATTER_PROP_UPPERCASE_TYPECASTS, ZYAN_FALSE, 6,
         { 0x62, 0xF1, 0x74, 0x58, 0x58, 0x00 }, "vaddps zmm0, zmm1, DWORD BCST [rax]"
     },
+    {
+        "att x87 register", ZYDIS_FORMATTER_STYLE_ATT,
+        ZYDIS_FORMATTER_PROP_UPPERCASE_REGISTERS, ZYAN_FALSE, 2,
+        { 0xD8, 0xC1 }, "fadd %ST(1), %ST(0)"
+    },
+    {
+        "masm x87 register", ZYDIS_FORMATTER_STYLE_INTEL_MASM,
+        ZYDIS_FORMATTER_PROP_UPPERCASE_REGISTERS, ZYAN_FALSE, 2,
+        { 0xD8, 0xC1 }, "fadd ST(0), ST(1)"
+    },
 };
 
 static ZyanStatus SkipOperand(const ZydisFormatter* formatter,
