@@ -47,7 +47,8 @@
   one where the name and the registers imply the size, as in `movss (%rax), %xmm0`. Previously the formatter appended
   a suffix after comparing the size of the memory operand with the size of its neighbor.
 - AT&T style prints the operands of `bound`, `enter`, `invlpga`, `invlpgb`, `pvalidate`, `rmpadjust` and `rmpupdate`
-  in the Intel order, as in `enter $0x10, $0x00`, which is the order that the GNU assembler reads.
+  in the Intel order, as in `enter $0x10, $0x00`, which is the order that the GNU assembler reads for each of them but
+  `invlpgb`.
 - `ZYDIS_FORMATTER_PROP_FORCE_SIZE` in AT&T style adds the size suffix of a memory operand where the instruction name
   has one, as in `movl (%rax), %eax`, and leaves the name of an instruction without a memory operand as it is.
 - Intel and MASM style print a far `call` and `jmp` without ` far`, as in `jmp fword ptr [rax]`, and Intel style prints
