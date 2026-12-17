@@ -141,25 +141,19 @@ static void ZydisFormatterGetFormFacts(const ZydisFormatter* formatter,
     const ZydisDecodedInstruction* instruction, ZydisFormatterForm form,
     ZydisFormatterFormFacts* facts)
 {
-    facts->form = form;
-
     ZyanBool osz;
     ZyanBool rexw;
     switch (formatter->style)
     {
     case ZYDIS_FORMATTER_STYLE_ATT:
-        facts->size = ZYDIS_FORMATTER_FORM_SIZE_ATT(form);
         osz = ZYDIS_FORMATTER_FORM_OSZ_ATT(form);
         rexw = ZYDIS_FORMATTER_FORM_REXW_ATT(form);
         break;
     case ZYDIS_FORMATTER_STYLE_INTEL_MASM:
-        // The form table holds no size decision for MASM style, which reads the one of Intel style.
-        facts->size = ZYDIS_FORMATTER_FORM_SIZE_INTEL(form);
         osz = ZYDIS_FORMATTER_FORM_OSZ_MASM(form);
         rexw = ZYDIS_FORMATTER_FORM_REXW_MASM(form);
         break;
     default:
-        facts->size = ZYDIS_FORMATTER_FORM_SIZE_INTEL(form);
         osz = ZYDIS_FORMATTER_FORM_OSZ_INTEL(form);
         rexw = ZYDIS_FORMATTER_FORM_REXW_INTEL(form);
         break;

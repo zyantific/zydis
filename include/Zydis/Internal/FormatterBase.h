@@ -347,14 +347,6 @@ typedef enum ZydisFormatterKeyword_
 typedef struct ZydisFormatterFormFacts_
 {
     /**
-     * The form-table entry of the instruction.
-     */
-    ZydisFormatterForm form;
-    /**
-     * The size decision of the style.
-     */
-    ZyanU8 size;
-    /**
      * The keyword that the style prints in front of the instruction.
      */
     ZydisFormatterKeyword keyword;
@@ -473,8 +465,8 @@ ZYAN_INLINE ZyanStatus ZydisFormatterHelperGetForm(const ZydisDecodedInstruction
  *
  * @param   formatter   A pointer to the `ZydisFormatter` instance.
  * @param   instruction A pointer to the `ZydisDecodedInstruction` struct.
- * @param   facts       Receives the form-table entry, the size decision and the keyword of the
- *                      style, and the default and the printed operand size.
+ * @param   facts       Receives the keyword of the style, and the default and the printed
+ *                      operand size.
  *
  * @return  The status of `ZydisFormatterHelperGetForm`.
  */
