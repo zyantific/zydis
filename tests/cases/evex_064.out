@@ -32,8 +32,8 @@
        MASK: k3 [MERGING]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vcvtbf82psx 0x10(%rax), %zmm1 {%k3}
-   RELATIVE: vcvtbf82psx 0x10(%rax), %zmm1 {%k3}
+   ABSOLUTE: vcvtbf82ps 0x10(%rax), %zmm1 {%k3}
+   RELATIVE: vcvtbf82ps 0x10(%rax), %zmm1 {%k3}
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vcvtbf82ps zmm1 {k3}, xmmword ptr ds:[rax+0x10]

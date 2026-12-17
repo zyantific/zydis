@@ -82,9 +82,9 @@ static const LetterCaseTest LETTER_CASE_TESTS[] =
         { 0x62, 0xF1, 0x74, 0x58, 0x58, 0x00 }, "vaddps zmm0, zmm1, DWORD BCST [rax]"
     },
     {
-        "far suffix", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        "far call mnemonic", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
         ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC, ZYAN_FALSE, 2,
-        { 0xFF, 0x18 }, "CALL FAR fword ptr [rax]"
+        { 0xFF, 0x18 }, "CALL fword ptr [rax]"
     },
     {
         "masm far return", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
@@ -110,6 +110,41 @@ static const LetterCaseTest LETTER_CASE_TESTS[] =
         "32-bit operand-size keyword", ZYDIS_MACHINE_MODE_LEGACY_16, ZYDIS_STACK_WIDTH_16,
         ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_FALSE, 2,
         { 0x66, 0xC3 }, "DATA32 ret"
+    },
+    {
+        "at&t letter under the force property", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_ATT, ZYDIS_FORMATTER_PROP_FORCE_SIZE, ZYAN_FALSE, 2,
+        { 0x8B, 0x00 }, "movl (%rax), %eax"
+    },
+    {
+        "force property without a memory operand", ZYDIS_MACHINE_MODE_LONG_64,
+        ZYDIS_STACK_WIDTH_64, ZYDIS_FORMATTER_STYLE_ATT, ZYDIS_FORMATTER_PROP_FORCE_SIZE,
+        ZYAN_FALSE, 2, { 0xD9, 0xC1 }, "fld %st1"
+    },
+    {
+        "far branch with the branch size", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_PRINT_BRANCH_SIZE, ZYAN_FALSE, 2,
+        { 0xFF, 0x28 }, "jmp fword ptr [rax]"
+    },
+    {
+        "rex.w keyword", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_FALSE, 3,
+        { 0x48, 0xFF, 0x28 }, "REX64 jmp fword ptr [rax]"
+    },
+    {
+        "at&t rex.w keyword", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYDIS_FORMATTER_STYLE_ATT, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_FALSE, 3,
+        { 0x48, 0xFF, 0x28 }, "REX64 ljmp *(%rax)"
+    },
+    {
+        "at&t operand-size keyword", ZYDIS_MACHINE_MODE_LEGACY_32, ZYDIS_STACK_WIDTH_32,
+        ZYDIS_FORMATTER_STYLE_ATT, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_FALSE, 5,
+        { 0x66, 0x0F, 0x84, 0x00, 0x01 }, "DATA16 jz 0x00000105"
+    },
+    {
+        "at&t 32-bit operand-size keyword", ZYDIS_MACHINE_MODE_LEGACY_16, ZYDIS_STACK_WIDTH_16,
+        ZYDIS_FORMATTER_STYLE_ATT, ZYDIS_FORMATTER_PROP_UPPERCASE_PREFIXES, ZYAN_FALSE, 6,
+        { 0x66, 0xE9, 0x00, 0x01, 0x00, 0x00 }, "DATA32 jmp 0x0106"
     },
 };
 
@@ -184,9 +219,62 @@ static const FormatTest FORMAT_TESTS[] =
         ZYDIS_STACK_WIDTH_64, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x66, 0xC3 }, "ret"
     },
     {
-        "no operand-size keyword in masm style", ZYDIS_MACHINE_MODE_LEGACY_32,
+        "operand-size keyword in masm style", ZYDIS_MACHINE_MODE_LEGACY_32,
         ZYDIS_STACK_WIDTH_32, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL_MASM, 2, { 0x66, 0xC3 },
-        "ret"
+        "data16 ret"
+    },
+    {
+        "rex.w keyword in masm style", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL_MASM, 3, { 0x48, 0xFF, 0x28 },
+        "rex64 jmp fword ptr [rax]"
+    },
+    {
+        "at&t letter of a needed size", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 2, { 0xFF, 0x00 }, "incl (%rax)"
+    },
+    {
+        "at&t letter of a defaulted size without a memory operand", ZYDIS_MACHINE_MODE_LEGACY_16,
+        ZYDIS_STACK_WIDTH_16, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 2, { 0x66, 0xC3 }, "retl"
+    },
+    {
+        "at&t letter at the default operand size", ZYDIS_MACHINE_MODE_LONG_64,
+        ZYDIS_STACK_WIDTH_64, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 1, { 0xCB }, "lretl"
+    },
+    {
+        "at&t name of one form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_ATT, 1, { 0xA5 }, "movsl"
+    },
+    {
+        "at&t address size under 67h", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 6, { 0x67, 0xA0, 0x11, 0x22, 0x33, 0x44 },
+        "mov 0x44332211, %al"
+    },
+    {
+        "at&t reversed x87 name", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_ATT, 2, { 0xDC, 0xE1 }, "fsub %st0, %st1"
+    },
+    {
+        "intel name of a rex.w form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 3, { 0x48, 0x0F, 0x07 }, "sysretq"
+    },
+    {
+        "masm name of a form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
+        ZYDIS_FORMATTER_STYLE_INTEL_MASM, 3, { 0x66, 0x6A, 0x01 }, "pushw 1h"
+    },
+    {
+        "intel typecast behind a keyword", ZYDIS_MACHINE_MODE_LEGACY_32, ZYDIS_STACK_WIDTH_32,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 3, { 0x66, 0xFF, 0x28 },
+        "data16 jmp fword ptr [eax]"
+    },
+    {
+        "intel typecast behind a keyword without a branch", ZYDIS_MACHINE_MODE_LONG_64,
+        ZYDIS_STACK_WIDTH_64, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_INTEL, 3, { 0x66, 0xD9, 0x30 },
+        "data16 fnstenv [rax]"
+    },
+    {
+        "at&t operand order of enter", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 4, { 0xC8, 0x10, 0x00, 0x00 },
+        "enter $0x10, $0x00"
     },
 };
 
@@ -356,33 +444,48 @@ static ZyanStatus TestFormat(ZyanBool* passed)
 
 static ZyanStatus TestFormatOperandAlone(ZyanBool* passed)
 {
-    const ZyanU8 data[] = { 0xFF, 0x00 };
+    static const struct
+    {
+        ZyanU8 length;
+        ZyanU8 data[3];
+        const char* expected;
+    } TESTS[] =
+    {
+        { 2, { 0xFF, 0x00 }, "dword ptr [rax]" },
+        { 3, { 0x48, 0xFF, 0x28 }, "tbyte ptr [rax]" },
+    };
+
     ZydisDecoder decoder;
-    ZydisDecodedInstruction instruction;
-    ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
     ZYAN_CHECK(ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64));
-    ZYAN_CHECK(ZydisDecoderDecodeFull(&decoder, data, sizeof(data), &instruction, operands));
 
     ZydisFormatter formatter;
     ZYAN_CHECK(ZydisFormatterInit(&formatter, ZYDIS_FORMATTER_STYLE_INTEL));
 
-    char formatted[OUTPUT_SIZE];
-    ZYAN_CHECK(ZydisFormatterFormatOperand(&formatter, &instruction, &operands[0], formatted,
-        OUTPUT_SIZE, 0, ZYAN_NULL));
-
-    ZyanU8 buffer[256];
-    const ZydisFormatterToken* token;
-    ZYAN_CHECK(ZydisFormatterTokenizeOperand(&formatter, &instruction, &operands[0], buffer,
-        sizeof(buffer), 0, &token, ZYAN_NULL));
-    char tokenized[OUTPUT_SIZE];
-    ZYAN_CHECK(JoinTokens(token, tokenized));
-
-    const char* expected = "dword ptr [rax]";
-    if (ZYAN_STRCMP(formatted, expected) || ZYAN_STRCMP(tokenized, expected))
+    for (ZyanUSize i = 0; i < ZYAN_ARRAY_LENGTH(TESTS); ++i)
     {
-        ZYAN_PRINTF("Operand alone: expected '%s', formatted '%s', tokenized '%s'\n", expected,
-            formatted, tokenized);
-        *passed = ZYAN_FALSE;
+        ZydisDecodedInstruction instruction;
+        ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+        ZYAN_CHECK(ZydisDecoderDecodeFull(&decoder, TESTS[i].data, TESTS[i].length, &instruction,
+            operands));
+
+        char formatted[OUTPUT_SIZE];
+        ZYAN_CHECK(ZydisFormatterFormatOperand(&formatter, &instruction, &operands[0], formatted,
+            OUTPUT_SIZE, 0, ZYAN_NULL));
+
+        ZyanU8 buffer[256];
+        const ZydisFormatterToken* token;
+        ZYAN_CHECK(ZydisFormatterTokenizeOperand(&formatter, &instruction, &operands[0], buffer,
+            sizeof(buffer), 0, &token, ZYAN_NULL));
+        char tokenized[OUTPUT_SIZE];
+        ZYAN_CHECK(JoinTokens(token, tokenized));
+
+        const char* expected = TESTS[i].expected;
+        if (ZYAN_STRCMP(formatted, expected) || ZYAN_STRCMP(tokenized, expected))
+        {
+            ZYAN_PRINTF("Operand alone: expected '%s', formatted '%s', tokenized '%s'\n",
+                expected, formatted, tokenized);
+            *passed = ZYAN_FALSE;
+        }
     }
     return ZYAN_STATUS_SUCCESS;
 }
@@ -412,6 +515,23 @@ static ZyanStatus TestFormBehindTable(ZyanBool* passed)
     return ZYAN_STATUS_SUCCESS;
 }
 
+static ZyanStatus TestMnemonicString(ZyanBool* passed)
+{
+    const char* last = ZydisMnemonicGetString(ZYDIS_MNEMONIC_MAX_VALUE);
+    if (!last || ZYAN_STRCMP(last, "xtest"))
+    {
+        ZYAN_PRINTF("Mnemonic string: expected 'xtest' for the last mnemonic, got '%s'\n",
+            last ? last : "(null)");
+        *passed = ZYAN_FALSE;
+    }
+    if (ZydisMnemonicGetString((ZydisMnemonic)(ZYDIS_MNEMONIC_MAX_VALUE + 1)))
+    {
+        ZYAN_PRINTF("Mnemonic string: expected no string behind the last mnemonic\n");
+        *passed = ZYAN_FALSE;
+    }
+    return ZYAN_STATUS_SUCCESS;
+}
+
 int main(void)
 {
     ZyanBool passed = ZYAN_TRUE;
@@ -421,5 +541,6 @@ int main(void)
     ZYAN_CHECK(TestFormat(&passed));
     ZYAN_CHECK(TestFormatOperandAlone(&passed));
     ZYAN_CHECK(TestFormBehindTable(&passed));
+    ZYAN_CHECK(TestMnemonicString(&passed));
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }

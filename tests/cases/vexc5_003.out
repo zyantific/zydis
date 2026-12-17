@@ -29,8 +29,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vrcpssl -0x62(%rbp), %xmm0, %xmm6
-   RELATIVE: vrcpssl -0x62(%rbp), %xmm0, %xmm6
+   ABSOLUTE: vrcpss -0x62(%rbp), %xmm0, %xmm6
+   RELATIVE: vrcpss -0x62(%rbp), %xmm0, %xmm6
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vrcpss xmm6, xmm0, dword ptr ss:[rbp-0x62]

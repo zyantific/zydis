@@ -28,8 +28,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vmovsdq (%rax,%rcx,1), %xmm0
-   RELATIVE: vmovsdq (%rax,%rcx,1), %xmm0
+   ABSOLUTE: vmovsd (%rax,%rcx,1), %xmm0
+   RELATIVE: vmovsd (%rax,%rcx,1), %xmm0
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vmovsd xmm0, qword ptr ds:[rax+rcx*1]

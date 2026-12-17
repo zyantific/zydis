@@ -32,8 +32,8 @@
        MASK: k4 [MERGING]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vcvthf82phy 0x800(%r10), %zmm26 {%k4}
-   RELATIVE: vcvthf82phy 0x800(%r10), %zmm26 {%k4}
+   ABSOLUTE: vcvthf82ph 0x800(%r10), %zmm26 {%k4}
+   RELATIVE: vcvthf82ph 0x800(%r10), %zmm26 {%k4}
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vcvthf82ph zmm26 {k4}, ymmword ptr ds:[r10+0x800]

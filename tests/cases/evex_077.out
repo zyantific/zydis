@@ -32,8 +32,8 @@
        MASK: k1 [ZEROING]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vmovrsdz 0x40(%rdi), %zmm0 {%k1} {z}
-   RELATIVE: vmovrsdz 0x40(%rdi), %zmm0 {%k1} {z}
+   ABSOLUTE: vmovrsd 0x40(%rdi), %zmm0 {%k1} {z}
+   RELATIVE: vmovrsd 0x40(%rdi), %zmm0 {%k1} {z}
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vmovrsd zmm0 {k1} {z}, zmmword ptr ds:[rdi+0x40]

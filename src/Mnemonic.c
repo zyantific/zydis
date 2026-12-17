@@ -25,7 +25,12 @@
 ***************************************************************************************************/
 
 #include <Zydis/Mnemonic.h>
+#include <Zydis/Internal/MnemonicData.h>
 #include <Generated/EnumMnemonic.inc>
+
+// A name-table entry below the flag is a pool offset.
+ZYAN_STATIC_ASSERT(sizeof(MNEMONIC_POOL) <= ZYDIS_MNEMONIC_RECORD_FLAG);
+ZYAN_STATIC_ASSERT(ZYAN_ARRAY_LENGTH(MNEMONIC_NAMES_INTEL) == ZYDIS_MNEMONIC_MAX_VALUE + 1);
 
 /* ============================================================================================== */
 /* Exported functions                                                                             */
@@ -33,20 +38,24 @@
 
 const char* ZydisMnemonicGetString(ZydisMnemonic mnemonic)
 {
-    if ((ZyanUSize)mnemonic >= ZYAN_ARRAY_LENGTH(STR_MNEMONIC))
-    {
-        return ZYAN_NULL;
-    }
-    return (const char*)STR_MNEMONIC[mnemonic]->data;
+    const ZydisShortString* string = ZydisMnemonicGetStringWrapped(mnemonic);
+    return string ? string->data : ZYAN_NULL;
 }
 
 const ZydisShortString* ZydisMnemonicGetStringWrapped(ZydisMnemonic mnemonic)
 {
-    if ((ZyanUSize)mnemonic >= ZYAN_ARRAY_LENGTH(STR_MNEMONIC))
+    if ((ZyanUSize)mnemonic >= ZYAN_ARRAY_LENGTH(MNEMONIC_NAMES_INTEL))
     {
         return ZYAN_NULL;
     }
-    return STR_MNEMONIC[mnemonic];
+
+    ZyanU16 entry = MNEMONIC_NAMES_INTEL[mnemonic];
+    if (entry & ZYDIS_MNEMONIC_RECORD_FLAG)
+    {
+        // The generator keeps the first slot of the first record of a mnemonic at the mnemonic.
+        entry = MNEMONIC_RECORD_NAMES[MNEMONIC_RECORDS[entry & ~ZYDIS_MNEMONIC_RECORD_FLAG].first];
+    }
+    return ZydisMnemonicGetPoolName(entry);
 }
 
 /* ============================================================================================== */

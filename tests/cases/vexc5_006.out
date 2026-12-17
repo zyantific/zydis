@@ -28,8 +28,8 @@
   BROADCAST: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vmovssl 0x3FAD5D8F(%rdi), %xmm8
-   RELATIVE: vmovssl 0x3FAD5D8F(%rdi), %xmm8
+   ABSOLUTE: vmovss 0x3FAD5D8F(%rdi), %xmm8
+   RELATIVE: vmovss 0x3FAD5D8F(%rdi), %xmm8
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vmovss xmm8, dword ptr ds:[rdi+0x3FAD5D8F]

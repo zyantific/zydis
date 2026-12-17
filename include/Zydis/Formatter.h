@@ -75,7 +75,9 @@ typedef enum ZydisFormatterStyle_
     ZYDIS_FORMATTER_STYLE_INTEL,
     /**
      * Generates `MASM`-style disassembly that is directly accepted as input for
-     * the `MASM` assembler.
+     * the `MASM` assembler, except for a form that `MASM` cannot spell. Such a form gets the
+     * `data16`, `data32` or `rex64` keyword of `Intel` style, so that `MASM` rejects the line
+     * rather than assembling another instruction.
      *
      * The runtime-address is ignored in this mode.
      */
@@ -105,11 +107,12 @@ typedef enum ZydisFormatterProperty_
     /* ---------------------------------------------------------------------------------------- */
 
     /**
-     * Controls the printing of effective operand-size suffixes (`AT&T`) or operand-sizes
-     * of memory operands (`INTEL`).
+     * Controls the printing of size suffixes of memory operands (`AT&T`) or operand-sizes of
+     * memory operands (`INTEL`).
      *
      * Pass `ZYAN_TRUE` as value to force the formatter to always print the size, or `ZYAN_FALSE`
-     * to only print it if needed.
+     * to only print it if needed. In `AT&T` style, `ZYAN_TRUE` adds the size suffix of a memory
+     * operand where the instruction name has one and leaves each other name as it is.
      */
     ZYDIS_FORMATTER_PROP_FORCE_SIZE,
     /**
@@ -148,7 +151,7 @@ typedef enum ZydisFormatterProperty_
      * Pass `ZYAN_TRUE` as value to print the size (`short`, `near`) of branch
      * instructions or `ZYAN_FALSE` to hide it.
      *
-     * Note that the `far`/`l` modifier is always printed.
+     * Note that the `l` of a far branch in `AT&T` style is always printed.
      */
     ZYDIS_FORMATTER_PROP_PRINT_BRANCH_SIZE,
 

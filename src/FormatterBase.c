@@ -34,10 +34,16 @@
 #include <Generated/FormatterStrings.inc>
 #include <Generated/FormNumbers.inc>
 #include <Generated/FormatterForms.inc>
+#include <Generated/FormatterMnemonics.inc>
 
 // Both generated files carry the feature guards of the definition tables, and a build in which
 // they disagree would read the entry of another form.
 ZYAN_STATIC_ASSERT(ZYAN_ARRAY_LENGTH(FORMATTER_FORMS) == ZYDIS_FORM_COUNT);
+const ZyanU16 FORMATTER_FORM_COUNT = ZYDIS_FORM_COUNT;
+// The template number of a form has the two lowest bits of its entry.
+ZYAN_STATIC_ASSERT(ZYDIS_FORM_TEMPLATE_COUNT <= 4);
+ZYAN_STATIC_ASSERT(ZYAN_ARRAY_LENGTH(MNEMONIC_NAMES_ATT) == ZYDIS_MNEMONIC_MAX_VALUE + 1);
+ZYAN_STATIC_ASSERT(ZYAN_ARRAY_LENGTH(MNEMONIC_NAMES_MASM) == ZYDIS_MNEMONIC_MAX_VALUE + 1);
 
 static const ZydisShortString* const STR_PREF_REX[16] =
 {
@@ -123,87 +129,199 @@ static const ZydisPredefinedToken* const TOK_PREF_REX_UPPER[16] =
 /* Helper functions                                                                               */
 /* ============================================================================================== */
 
-ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
-    ZydisFormatterContext* context, const ZydisDecodedOperand* operand)
+/**
+ * Derives the facts of a form-table entry of the given instruction in the style of the formatter.
+ *
+ * @param   formatter   A pointer to the `ZydisFormatter` instance.
+ * @param   instruction A pointer to the `ZydisDecodedInstruction` struct.
+ * @param   form        The form-table entry of the instruction.
+ * @param   facts       Receives the facts.
+ */
+static void ZydisFormatterGetFormFacts(const ZydisFormatter* formatter,
+    const ZydisDecodedInstruction* instruction, ZydisFormatterForm form,
+    ZydisFormatterFormFacts* facts)
+{
+    ZyanBool osz;
+    ZyanBool rexw;
+    switch (formatter->style)
+    {
+    case ZYDIS_FORMATTER_STYLE_ATT:
+        osz = ZYDIS_FORMATTER_FORM_OSZ_ATT(form);
+        rexw = ZYDIS_FORMATTER_FORM_REXW_ATT(form);
+        break;
+    case ZYDIS_FORMATTER_STYLE_INTEL_MASM:
+        osz = ZYDIS_FORMATTER_FORM_OSZ_MASM(form);
+        rexw = ZYDIS_FORMATTER_FORM_REXW_MASM(form);
+        break;
+    default:
+        osz = ZYDIS_FORMATTER_FORM_OSZ_INTEL(form);
+        rexw = ZYDIS_FORMATTER_FORM_REXW_INTEL(form);
+        break;
+    }
+
+    switch (instruction->machine_mode)
+    {
+    case ZYDIS_MACHINE_MODE_LONG_COMPAT_16:
+    case ZYDIS_MACHINE_MODE_LEGACY_16:
+    case ZYDIS_MACHINE_MODE_REAL_16:
+        facts->default_width = 16;
+        break;
+    case ZYDIS_MACHINE_MODE_LONG_64:
+        facts->default_width = ZYDIS_FORMATTER_FORM_DEFAULT64(form) ? 64 : 32;
+        break;
+    default:
+        facts->default_width = 32;
+        break;
+    }
+
+    facts->keyword = ZYDIS_FORMATTER_KEYWORD_NONE;
+    if (instruction->operand_width != facts->default_width)
+    {
+        switch (instruction->operand_width)
+        {
+        case 16:
+            if (osz)
+            {
+                facts->keyword = ZYDIS_FORMATTER_KEYWORD_OSZ16;
+            }
+            break;
+        case 32:
+            if (osz)
+            {
+                facts->keyword = ZYDIS_FORMATTER_KEYWORD_OSZ32;
+            }
+            break;
+        case 64:
+            if (rexw)
+            {
+                facts->keyword = ZYDIS_FORMATTER_KEYWORD_REX_W;
+            }
+            break;
+        default:
+            break;
+        }
+    }
+
+    // A keyword stands for its prefix, so the rest of the text spells the form without it.
+    facts->width = (facts->keyword == ZYDIS_FORMATTER_KEYWORD_NONE) ?
+        instruction->operand_width : facts->default_width;
+}
+
+ZyanStatus ZydisFormatterHelperGetFormFacts(const ZydisFormatter* formatter,
+    const ZydisDecodedInstruction* instruction, ZydisFormatterFormFacts* facts)
+{
+    ZYAN_ASSERT(formatter);
+    ZYAN_ASSERT(instruction);
+    ZYAN_ASSERT(facts);
+
+    ZydisFormatterForm form;
+    ZYAN_CHECK(ZydisFormatterHelperGetForm(instruction, &form));
+    ZydisFormatterGetFormFacts(formatter, instruction, form, facts);
+
+    return ZYAN_STATUS_SUCCESS;
+}
+
+static ZyanU8 ZydisFormatterGetOperandSizeSlot(ZyanU16 size)
+{
+    switch (size)
+    {
+    case 16: return 1;
+    case 32: return 2;
+    case 64: return 3;
+    default: return 0;
+    }
+}
+
+static ZyanU8 ZydisFormatterGetMemorySizeSlot(ZyanU16 size)
+{
+    switch (size)
+    {
+    case   8: return 1;
+    case  16: return 2;
+    case  32: return 3;
+    case  64: return 4;
+    case  80: return 5;
+    case 128: return 6;
+    case 256: return 7;
+    case 512: return 8;
+    default: return 0;
+    }
+}
+
+static ZyanU8 ZydisFormatterGetMemorySlot(const ZydisFormatter* formatter,
+    const ZydisFormatterContext* context, ZydisFormatterForm form)
+{
+    const ZyanU8 size = ZydisFormatterHelperGetSizeDecision(formatter, form);
+
+    const ZydisDecodedOperand* memory = ZYAN_NULL;
+    for (ZyanU8 i = 0; i < context->instruction->operand_count_visible; ++i)
+    {
+        const ZydisDecodedOperand* const operand = &context->operands[i];
+        if ((operand->type == ZYDIS_OPERAND_TYPE_MEMORY) &&
+            ((operand->mem.type == ZYDIS_MEMOP_TYPE_MEM) ||
+             (operand->mem.type == ZYDIS_MEMOP_TYPE_VSIB)))
+        {
+            memory = operand;
+            break;
+        }
+    }
+
+    // The force property adds the letter of a memory operand alone, since the letter of the
+    // operand size on a form without one names another form, as `flds` does for `fld %st1`.
+    if (memory && (formatter->force_memory_size || (size == ZYDIS_FORM_SIZE_NEEDED)))
+    {
+        return ZydisFormatterGetMemorySizeSlot(memory->size);
+    }
+    if (size == ZYDIS_FORM_SIZE_IMPLIED)
+    {
+        return 0;
+    }
+
+    // The operand size decides for a defaulted size and for a form without a memory operand.
+    ZydisFormatterFormFacts facts;
+    ZydisFormatterGetFormFacts(formatter, context->instruction, form, &facts);
+    if ((size == ZYDIS_FORM_SIZE_DEFAULTED) && (facts.width == facts.default_width))
+    {
+        return 0;
+    }
+
+    return ZydisFormatterGetMemorySizeSlot(memory ? memory->size : facts.width);
+}
+
+const ZydisShortString* ZydisFormatterHelperGetRecordMnemonic(const ZydisFormatter* formatter,
+    const ZydisFormatterContext* context, ZydisFormatterForm form,
+    const ZydisMnemonicRecord* record)
 {
     ZYAN_ASSERT(formatter);
     ZYAN_ASSERT(context);
-    ZYAN_ASSERT(operand);
+    ZYAN_ASSERT(record);
 
-    ZYAN_ASSERT(operand->type == ZYDIS_OPERAND_TYPE_MEMORY);
-    ZYAN_ASSERT((operand->mem.type == ZYDIS_MEMOP_TYPE_MEM) ||
-                (operand->mem.type == ZYDIS_MEMOP_TYPE_AGEN) ||
-                (operand->mem.type == ZYDIS_MEMOP_TYPE_VSIB));
-
-    if (formatter->force_memory_size)
+    ZydisFormatterFormFacts facts;
+    ZyanU8 slot = 0;
+    switch (record->selector)
     {
-        return operand->size;
-    }
-    else if (operand->mem.type == ZYDIS_MEMOP_TYPE_AGEN)
-    {
-        return 0;
-    }
-
-    if (!context->operands)
-    {
-        // Single operand formatting. We can not derive the explicit size by using the other
-        // operands.
-        return 0;
-    }
-
-    switch (operand->id)
-    {
-    case 0:
-        if (context->instruction->operand_count_visible < 2)
-        {
-            return 0;
-        }
-        if ((context->operands[1].type == ZYDIS_OPERAND_TYPE_UNUSED) ||
-            (context->operands[1].type == ZYDIS_OPERAND_TYPE_IMMEDIATE))
-        {
-            return context->operands[0].size;
-        }
-        if (context->operands[0].size != context->operands[1].size)
-        {
-            return context->operands[0].size;
-        }
-        if ((context->operands[1].type == ZYDIS_OPERAND_TYPE_REGISTER) &&
-            (context->operands[1].visibility == ZYDIS_OPERAND_VISIBILITY_IMPLICIT) &&
-            (context->operands[1].reg.value == ZYDIS_REGISTER_CL))
-        {
-            return context->operands[0].size;
-        }
+    case ZYDIS_MNEMONIC_SELECT_ASZ:
+        slot = ZydisFormatterGetOperandSizeSlot(context->instruction->address_width);
         break;
-    case 1:
-    case 2:
-        if (context->operands[operand->id - 1].size !=
-            context->operands[operand->id].size)
+    case ZYDIS_MNEMONIC_SELECT_MEMORY:
+        slot = ZydisFormatterGetMemorySlot(formatter, context, form);
+        break;
+    case ZYDIS_MNEMONIC_SELECT_OSZ:
+        ZydisFormatterGetFormFacts(formatter, context->instruction, form, &facts);
+        slot = ZydisFormatterGetOperandSizeSlot(facts.width);
+        break;
+    case ZYDIS_MNEMONIC_SELECT_OSZ_PREFIX:
+        ZydisFormatterGetFormFacts(formatter, context->instruction, form, &facts);
+        if (facts.width != facts.default_width)
         {
-            return context->operands[operand->id].size;
+            slot = ZydisFormatterGetOperandSizeSlot(facts.width);
         }
         break;
     default:
         break;
     }
 
-    return 0;
-}
-
-ZyanStatus ZydisFormatterHelperGetForm(const ZydisDecodedInstruction* instruction,
-    ZydisFormatterForm* form)
-{
-    ZYAN_ASSERT(instruction);
-    ZYAN_ASSERT(form);
-
-    // The caller of a public formatter function fills the instruction, and this is the one place
-    // that reads the table.
-    if (instruction->form >= ZYDIS_FORM_COUNT)
-    {
-        return ZYAN_STATUS_INVALID_ARGUMENT;
-    }
-
-    *form = FORMATTER_FORMS[instruction->form];
-    return ZYAN_STATUS_SUCCESS;
+    return ZydisMnemonicGetPoolName(MNEMONIC_RECORD_NAMES[record->first + slot]);
 }
 
 /* ============================================================================================== */

@@ -32,8 +32,8 @@
        MASK: k0 [DISABLED]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vpbroadcastbb 0x10(%rax), %xmm1
-   RELATIVE: vpbroadcastbb 0x10(%rax), %xmm1
+   ABSOLUTE: vpbroadcastb 0x10(%rax), %xmm1
+   RELATIVE: vpbroadcastb 0x10(%rax), %xmm1
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vpbroadcastb xmm1, byte ptr ds:[rax+0x10]

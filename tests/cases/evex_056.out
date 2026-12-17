@@ -31,8 +31,8 @@
        MASK: k0 [DISABLED]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vcvttsd2sisq 0x200(%edi), %eax
-   RELATIVE: vcvttsd2sisq 0x200(%edi), %eax
+   ABSOLUTE: vcvttsd2sis 0x200(%edi), %eax
+   RELATIVE: vcvttsd2sis 0x200(%edi), %eax
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vcvttsd2sis eax, qword ptr ds:[edi+0x200]

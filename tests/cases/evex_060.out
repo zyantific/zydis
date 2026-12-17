@@ -32,8 +32,8 @@
        MASK: k2 [MERGING]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vcvtbf42hf8y 0x20(%rax), %zmm1 {%k2}
-   RELATIVE: vcvtbf42hf8y 0x20(%rax), %zmm1 {%k2}
+   ABSOLUTE: vcvtbf42hf8 0x20(%rax), %zmm1 {%k2}
+   RELATIVE: vcvtbf42hf8 0x20(%rax), %zmm1 {%k2}
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vcvtbf42hf8 zmm1 {k2}, ymmword ptr ds:[rax+0x20]

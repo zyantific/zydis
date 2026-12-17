@@ -32,8 +32,8 @@
        MASK: k3 [MERGING]
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: vpmovssdbx %zmm9, 0x10(%rsi) {%k3}
-   RELATIVE: vpmovssdbx %zmm9, 0x10(%rsi) {%k3}
+   ABSOLUTE: vpmovssdb %zmm9, 0x10(%rsi) {%k3}
+   RELATIVE: vpmovssdb %zmm9, 0x10(%rsi) {%k3}
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: vpmovssdb xmmword ptr ds:[rsi+0x10] {k3}, zmm9

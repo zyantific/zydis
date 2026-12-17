@@ -954,10 +954,6 @@ static const struct ZydisPredefinedTokenDELIM_SEGMENT_
 } TOK_DATA_DELIM_SEGMENT = { 4, 2, { ZYDIS_TOKEN_DELIMITER, 0, ':', '\0' } };
 static const ZydisPredefinedToken* const TOK_DELIM_SEGMENT = (const ZydisPredefinedToken* const)&TOK_DATA_DELIM_SEGMENT;
 
-ZYDIS_MAKE_SHORTSTRING(FAR, " far");
-ZYDIS_MAKE_SHORTSTRING(FAR_UPPER, " FAR");
-ZYDIS_MAKE_SHORTSTRING(FAR_ATT, "l");
-ZYDIS_MAKE_SHORTSTRING(FAR_ATT_UPPER, "L");
 ZYDIS_MAKE_SHORTSTRING(IMMEDIATE, "$");
 static const struct ZydisPredefinedTokenIMMEDIATE_
 {
@@ -1569,14 +1565,8 @@ static const struct ZydisPredefinedTokenREGISTER_
 } TOK_DATA_REGISTER = { 4, 2, { ZYDIS_TOKEN_REGISTER, 0, '%', '\0' } };
 static const ZydisPredefinedToken* const TOK_REGISTER = (const ZydisPredefinedToken* const)&TOK_DATA_REGISTER;
 
-ZYDIS_MAKE_SHORTSTRING(RETF, "retf");
-ZYDIS_MAKE_SHORTSTRING(RETF_UPPER, "RETF");
-ZYDIS_MAKE_SHORTSTRING(RETFQ, "retfq");
-ZYDIS_MAKE_SHORTSTRING(RETFQ_UPPER, "RETFQ");
 ZYDIS_MAKE_SHORTSTRING(SHORT, " short");
 ZYDIS_MAKE_SHORTSTRING(SHORT_UPPER, " SHORT");
-ZYDIS_MAKE_SHORTSTRING(SIZE_8_ATT, "b");
-ZYDIS_MAKE_SHORTSTRING(SIZE_8_ATT_UPPER, "B");
 ZYDIS_MAKE_SHORTSTRING(SIZE_8_INTEL, "byte ptr ");
 static const struct ZydisPredefinedTokenSIZE_8_INTEL_
 {
@@ -1595,8 +1585,6 @@ static const struct ZydisPredefinedTokenSIZE_8_INTEL_UPPER_
 } TOK_DATA_SIZE_8_INTEL_UPPER = { 15, 13, { ZYDIS_TOKEN_TYPECAST, 9, 'B', 'Y', 'T', 'E', ' ', 'P', 'T', 'R', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
 static const ZydisPredefinedToken* const TOK_SIZE_8_INTEL_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_SIZE_8_INTEL_UPPER;
 
-ZYDIS_MAKE_SHORTSTRING(SIZE_16_ATT, "w");
-ZYDIS_MAKE_SHORTSTRING(SIZE_16_ATT_UPPER, "W");
 ZYDIS_MAKE_SHORTSTRING(SIZE_16_INTEL, "word ptr ");
 static const struct ZydisPredefinedTokenSIZE_16_INTEL_
 {
@@ -1633,8 +1621,6 @@ static const struct ZydisPredefinedTokenSIZE_16_MASM_BCST_UPPER_
 } TOK_DATA_SIZE_16_MASM_BCST_UPPER = { 16, 14, { ZYDIS_TOKEN_TYPECAST, 10, 'W', 'O', 'R', 'D', ' ', 'B', 'C', 'S', 'T', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
 static const ZydisPredefinedToken* const TOK_SIZE_16_MASM_BCST_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_SIZE_16_MASM_BCST_UPPER;
 
-ZYDIS_MAKE_SHORTSTRING(SIZE_32_ATT, "l");
-ZYDIS_MAKE_SHORTSTRING(SIZE_32_ATT_UPPER, "L");
 ZYDIS_MAKE_SHORTSTRING(SIZE_32_INTEL, "dword ptr ");
 static const struct ZydisPredefinedTokenSIZE_32_INTEL_
 {
@@ -1689,8 +1675,6 @@ static const struct ZydisPredefinedTokenSIZE_48_UPPER_
 } TOK_DATA_SIZE_48_UPPER = { 16, 14, { ZYDIS_TOKEN_TYPECAST, 10, 'F', 'W', 'O', 'R', 'D', ' ', 'P', 'T', 'R', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
 static const ZydisPredefinedToken* const TOK_SIZE_48_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_SIZE_48_UPPER;
 
-ZYDIS_MAKE_SHORTSTRING(SIZE_64_ATT, "q");
-ZYDIS_MAKE_SHORTSTRING(SIZE_64_ATT_UPPER, "Q");
 ZYDIS_MAKE_SHORTSTRING(SIZE_64_INTEL, "qword ptr ");
 static const struct ZydisPredefinedTokenSIZE_64_INTEL_
 {
@@ -1745,8 +1729,6 @@ static const struct ZydisPredefinedTokenSIZE_80_UPPER_
 } TOK_DATA_SIZE_80_UPPER = { 16, 14, { ZYDIS_TOKEN_TYPECAST, 10, 'T', 'B', 'Y', 'T', 'E', ' ', 'P', 'T', 'R', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
 static const ZydisPredefinedToken* const TOK_SIZE_80_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_SIZE_80_UPPER;
 
-ZYDIS_MAKE_SHORTSTRING(SIZE_128_ATT, "x");
-ZYDIS_MAKE_SHORTSTRING(SIZE_128_ATT_UPPER, "X");
 ZYDIS_MAKE_SHORTSTRING(SIZE_128_INTEL, "xmmword ptr ");
 static const struct ZydisPredefinedTokenSIZE_128_INTEL_
 {
@@ -1765,8 +1747,6 @@ static const struct ZydisPredefinedTokenSIZE_128_INTEL_UPPER_
 } TOK_DATA_SIZE_128_INTEL_UPPER = { 18, 16, { ZYDIS_TOKEN_TYPECAST, 12, 'X', 'M', 'M', 'W', 'O', 'R', 'D', ' ', 'P', 'T', 'R', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
 static const ZydisPredefinedToken* const TOK_SIZE_128_INTEL_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_SIZE_128_INTEL_UPPER;
 
-ZYDIS_MAKE_SHORTSTRING(SIZE_256_ATT, "y");
-ZYDIS_MAKE_SHORTSTRING(SIZE_256_ATT_UPPER, "Y");
 ZYDIS_MAKE_SHORTSTRING(SIZE_256_INTEL, "ymmword ptr ");
 static const struct ZydisPredefinedTokenSIZE_256_INTEL_
 {
@@ -1785,8 +1765,6 @@ static const struct ZydisPredefinedTokenSIZE_256_INTEL_UPPER_
 } TOK_DATA_SIZE_256_INTEL_UPPER = { 18, 16, { ZYDIS_TOKEN_TYPECAST, 12, 'Y', 'M', 'M', 'W', 'O', 'R', 'D', ' ', 'P', 'T', 'R', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
 static const ZydisPredefinedToken* const TOK_SIZE_256_INTEL_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_SIZE_256_INTEL_UPPER;
 
-ZYDIS_MAKE_SHORTSTRING(SIZE_512_ATT, "z");
-ZYDIS_MAKE_SHORTSTRING(SIZE_512_ATT_UPPER, "Z");
 ZYDIS_MAKE_SHORTSTRING(SIZE_512_INTEL, "zmmword ptr ");
 static const struct ZydisPredefinedTokenSIZE_512_INTEL_
 {
@@ -1850,5 +1828,77 @@ static const struct ZydisPredefinedTokenPREF_OSZ32_INTEL_UPPER_
   ZyanU8 data[13];
 } TOK_DATA_PREF_OSZ32_INTEL_UPPER = { 13, 11, { ZYDIS_TOKEN_PREFIX, 7, 'D', 'A', 'T', 'A', '3', '2', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
 static const ZydisPredefinedToken* const TOK_PREF_OSZ32_INTEL_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_OSZ32_INTEL_UPPER;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_REX_W_INTEL, "rex64 ");
+static const struct ZydisPredefinedTokenPREF_REX_W_INTEL_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[12];
+} TOK_DATA_PREF_REX_W_INTEL = { 12, 10, { ZYDIS_TOKEN_PREFIX, 6, 'r', 'e', 'x', '6', '4', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_REX_W_INTEL = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_W_INTEL;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_REX_W_INTEL_UPPER, "REX64 ");
+static const struct ZydisPredefinedTokenPREF_REX_W_INTEL_UPPER_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[12];
+} TOK_DATA_PREF_REX_W_INTEL_UPPER = { 12, 10, { ZYDIS_TOKEN_PREFIX, 6, 'R', 'E', 'X', '6', '4', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_REX_W_INTEL_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_W_INTEL_UPPER;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_OSZ16_ATT, "data16 ");
+static const struct ZydisPredefinedTokenPREF_OSZ16_ATT_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[13];
+} TOK_DATA_PREF_OSZ16_ATT = { 13, 11, { ZYDIS_TOKEN_PREFIX, 7, 'd', 'a', 't', 'a', '1', '6', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_OSZ16_ATT = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_OSZ16_ATT;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_OSZ16_ATT_UPPER, "DATA16 ");
+static const struct ZydisPredefinedTokenPREF_OSZ16_ATT_UPPER_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[13];
+} TOK_DATA_PREF_OSZ16_ATT_UPPER = { 13, 11, { ZYDIS_TOKEN_PREFIX, 7, 'D', 'A', 'T', 'A', '1', '6', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_OSZ16_ATT_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_OSZ16_ATT_UPPER;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_OSZ32_ATT, "data32 ");
+static const struct ZydisPredefinedTokenPREF_OSZ32_ATT_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[13];
+} TOK_DATA_PREF_OSZ32_ATT = { 13, 11, { ZYDIS_TOKEN_PREFIX, 7, 'd', 'a', 't', 'a', '3', '2', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_OSZ32_ATT = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_OSZ32_ATT;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_OSZ32_ATT_UPPER, "DATA32 ");
+static const struct ZydisPredefinedTokenPREF_OSZ32_ATT_UPPER_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[13];
+} TOK_DATA_PREF_OSZ32_ATT_UPPER = { 13, 11, { ZYDIS_TOKEN_PREFIX, 7, 'D', 'A', 'T', 'A', '3', '2', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_OSZ32_ATT_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_OSZ32_ATT_UPPER;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_REX_W_ATT, "rex64 ");
+static const struct ZydisPredefinedTokenPREF_REX_W_ATT_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[12];
+} TOK_DATA_PREF_REX_W_ATT = { 12, 10, { ZYDIS_TOKEN_PREFIX, 6, 'r', 'e', 'x', '6', '4', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_REX_W_ATT = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_W_ATT;
+
+ZYDIS_MAKE_SHORTSTRING(PREF_REX_W_ATT_UPPER, "REX64 ");
+static const struct ZydisPredefinedTokenPREF_REX_W_ATT_UPPER_
+{
+  ZyanU8 size;
+  ZyanU8 next;
+  ZyanU8 data[12];
+} TOK_DATA_PREF_REX_W_ATT_UPPER = { 12, 10, { ZYDIS_TOKEN_PREFIX, 6, 'R', 'E', 'X', '6', '4', '\0', ZYDIS_TOKEN_WHITESPACE, 0, ' ', '\0' } };
+static const ZydisPredefinedToken* const TOK_PREF_REX_W_ATT_UPPER = (const ZydisPredefinedToken* const)&TOK_DATA_PREF_REX_W_ATT_UPPER;
 
 #pragma pack(pop)

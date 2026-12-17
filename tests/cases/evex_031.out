@@ -37,8 +37,8 @@
         SCC: NONE
 
 == [      ATT ] ============================================================================================
-   ABSOLUTE: invpcidx (%rax,%r22,4), %r16
-   RELATIVE: invpcidx (%rax,%r22,4), %r16
+   ABSOLUTE: invpcid (%rax,%r22,4), %r16
+   RELATIVE: invpcid (%rax,%r22,4), %r16
 
 == [    INTEL ] ============================================================================================
    ABSOLUTE: invpcid r16, xmmword ptr ds:[rax+r22*4]

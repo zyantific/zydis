@@ -71,6 +71,9 @@ ZyanStatus ZydisFormatterATTFormatOperandPTR(const ZydisFormatter* formatter,
 ZyanStatus ZydisFormatterATTPrintMnemonic(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context);
 
+ZyanStatus ZydisFormatterATTPrintPrefixes(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisFormatterContext* context);
+
 ZyanStatus ZydisFormatterATTPrintRegister(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context, ZydisRegister reg);
 
@@ -173,7 +176,7 @@ static const ZydisFormatter FORMATTER_ATT =
     /* func_print_imm             */ &ZydisFormatterATTPrintIMM,
     /* func_print_typecast        */ ZYAN_NULL,
     /* func_print_segment         */ &ZydisFormatterBasePrintSegment,
-    /* func_print_prefixes        */ &ZydisFormatterBasePrintPrefixes,
+    /* func_print_prefixes        */ &ZydisFormatterATTPrintPrefixes,
     /* func_print_decorator       */ &ZydisFormatterBasePrintDecorator
 };
 
