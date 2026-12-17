@@ -226,7 +226,8 @@ ZyanStatus ZydisFormatterATTFormatInstruction(const ZydisFormatter* formatter,
     ZYAN_ASSERT(context->operands);
 
     // The APX decorators exist on EVEX-encoded instructions only, like the mask and broadcast
-    // decorators below. Every other encoding would pay two indirect calls that print nothing.
+    // decorators of the operand loop. Every other encoding would pay two indirect calls that
+    // print nothing.
     if ((context->instruction->encoding == ZYDIS_INSTRUCTION_ENCODING_EVEX) &&
         !formatter->deco_apx_nf_use_suffix)
     {
