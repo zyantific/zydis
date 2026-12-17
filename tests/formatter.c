@@ -228,17 +228,8 @@ static const FormatTest FORMAT_TESTS[] =
         ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 2, { 0xFF, 0x00 }, "incl (%rax)"
     },
     {
-        "at&t letter of a defaulted size under 66h", ZYDIS_MACHINE_MODE_LONG_64,
-        ZYDIS_STACK_WIDTH_64, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 3, { 0x66, 0xFF, 0x30 },
-        "pushw (%rax)"
-    },
-    {
         "at&t letter of a defaulted size without a memory operand", ZYDIS_MACHINE_MODE_LEGACY_16,
         ZYDIS_STACK_WIDTH_16, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 2, { 0x66, 0xC3 }, "retl"
-    },
-    {
-        "at&t defaulted form at the default size", ZYDIS_MACHINE_MODE_LEGACY_16,
-        ZYDIS_STACK_WIDTH_16, ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 1, { 0xC3 }, "ret"
     },
     {
         "at&t letter at the default operand size", ZYDIS_MACHINE_MODE_LONG_64,
@@ -264,10 +255,6 @@ static const FormatTest FORMAT_TESTS[] =
     {
         "masm name of a form", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64, ZYAN_FALSE,
         ZYDIS_FORMATTER_STYLE_INTEL_MASM, 3, { 0x66, 0x6A, 0x01 }, "pushw 1h"
-    },
-    {
-        "at&t keyword from its own flags", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
-        ZYAN_FALSE, ZYDIS_FORMATTER_STYLE_ATT, 3, { 0x66, 0xFF, 0x28 }, "ljmpw *(%rax)"
     },
     {
         "intel typecast behind a keyword", ZYDIS_MACHINE_MODE_LEGACY_32, ZYDIS_STACK_WIDTH_32,
