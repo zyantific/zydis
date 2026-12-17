@@ -333,7 +333,7 @@ const ZydisShortString* ZydisFormatterHelperGetRecordMnemonic(const ZydisFormatt
         break;
     }
 
-    return (const ZydisShortString*)&MNEMONIC_POOL[MNEMONIC_RECORD_NAMES[record->first + slot]];
+    return ZydisMnemonicGetPoolName(MNEMONIC_RECORD_NAMES[record->first + slot]);
 }
 
 /* ============================================================================================== */

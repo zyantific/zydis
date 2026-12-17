@@ -575,7 +575,7 @@ ZYAN_INLINE ZyanStatus ZydisFormatterHelperGetMnemonic(const ZydisFormatter* for
         entry = MNEMONIC_RECORD_NAMES[record->first];
     }
 
-    *name = (const ZydisShortString*)&MNEMONIC_POOL[entry];
+    *name = ZydisMnemonicGetPoolName(entry);
     return ZYAN_STATUS_SUCCESS;
 }
 

@@ -34,6 +34,7 @@
 #define ZYDIS_INTERNAL_MNEMONICDATA_H
 
 #include <Zycore/Types.h>
+#include <Zydis/ShortString.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -102,6 +103,19 @@ extern const ZydisMnemonicRecord MNEMONIC_RECORDS[];
 extern const ZyanU16 MNEMONIC_NAMES_INTEL[];
 extern const ZyanU16 MNEMONIC_NAMES_ATT[];
 extern const ZyanU16 MNEMONIC_NAMES_MASM[];
+
+/**
+ * Returns the name at the given offset of `MNEMONIC_POOL`.
+ *
+ * @param   offset  The offset of the name, as a plain name-table entry or a slot of
+ *                  `MNEMONIC_RECORD_NAMES` holds it.
+ *
+ * @return  The name.
+ */
+ZYAN_INLINE const ZydisShortString* ZydisMnemonicGetPoolName(ZyanU16 offset)
+{
+    return (const ZydisShortString*)&MNEMONIC_POOL[offset];
+}
 
 /* ============================================================================================== */
 

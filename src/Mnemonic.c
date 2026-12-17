@@ -55,7 +55,7 @@ const ZydisShortString* ZydisMnemonicGetStringWrapped(ZydisMnemonic mnemonic)
         // The generator keeps the first slot of the first record of a mnemonic at the mnemonic.
         entry = MNEMONIC_RECORD_NAMES[MNEMONIC_RECORDS[entry & ~ZYDIS_MNEMONIC_RECORD_FLAG].first];
     }
-    return (const ZydisShortString*)&MNEMONIC_POOL[entry];
+    return ZydisMnemonicGetPoolName(entry);
 }
 
 /* ============================================================================================== */
