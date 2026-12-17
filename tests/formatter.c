@@ -82,7 +82,7 @@ static const LetterCaseTest LETTER_CASE_TESTS[] =
         { 0x62, 0xF1, 0x74, 0x58, 0x58, 0x00 }, "vaddps zmm0, zmm1, DWORD BCST [rax]"
     },
     {
-        "far suffix", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
+        "far call mnemonic", ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64,
         ZYDIS_FORMATTER_STYLE_INTEL, ZYDIS_FORMATTER_PROP_UPPERCASE_MNEMONIC, ZYAN_FALSE, 2,
         { 0xFF, 0x18 }, "CALL fword ptr [rax]"
     },
