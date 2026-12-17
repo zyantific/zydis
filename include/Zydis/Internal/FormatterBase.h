@@ -319,6 +319,21 @@ ZYAN_INLINE ZyanStatus ZydisFormatterBufferAppendPredefinedCase(ZydisFormatterBu
 ZyanU32 ZydisFormatterHelperGetExplicitSize(const ZydisFormatter* formatter,
     ZydisFormatterContext* context, const ZydisDecodedOperand* operand);
 
+/**
+ * Appends the `st(n)` text-representation of an x87 stack register to the formatter buffer.
+ *
+ * @param   formatter   A pointer to the `ZydisFormatter` instance.
+ * @param   buffer      A pointer to the `ZydisFormatterBuffer` struct.
+ * @param   reg         The register to append. Must be one of `ZYDIS_REGISTER_ST0` to
+ *                      `ZYDIS_REGISTER_ST7`.
+ *
+ * @return  A zyan status code.
+ *
+ * The caller is responsible for appending the `ZYDIS_TOKEN_REGISTER` token.
+ */
+ZyanStatus ZydisFormatterHelperPrintRegisterX87(const ZydisFormatter* formatter,
+    ZydisFormatterBuffer* buffer, ZydisRegister reg);
+
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */

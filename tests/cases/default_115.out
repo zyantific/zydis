@@ -1,0 +1,38 @@
+== [    BASIC ] ============================================================================================
+   MNEMONIC: fadd [ENC: DEFAULT, MAP: DEFAULT, OPC: 0xD8]
+     LENGTH:  2
+        SSZ: 64
+       EOSZ: 32
+       EASZ: 64
+   CATEGORY: X87_ALU
+    ISA-SET: X87
+    ISA-EXT: X87
+ EXCEPTIONS: NONE
+ ATTRIBUTES: HAS_MODRM CPUFLAG_ACCESS 
+  OPTIMIZED: D8 C1 
+
+== [ OPERANDS ] ============================================================================================
+##       TYPE  VISIBILITY  ACTION      ENCODING   SIZE  NELEM  ELEMSZ  ELEMTYPE                        VALUE
+--  ---------  ----------  ------  ------------   ----  -----  ------  --------  ---------------------------
+ 0   REGISTER    IMPLICIT      RW          NONE     80      1      80   FLOAT80                          st0
+ 1   REGISTER    EXPLICIT       R      MODRM_RM     80      1      80   FLOAT80                          st1
+ 2   REGISTER      HIDDEN       W          NONE     16      1      16    STRUCT                    x87status
+--  ---------  ----------  ------  ------------   ----  -----  ------  --------  ---------------------------
+
+== [    FLAGS ] ============================================================================================
+    ACTIONS: [C0  : U  ] [C1  : M  ] [C2  : U  ] [C3  : U  ] 
+       READ: 0x00000000
+    WRITTEN: 0x00000000
+
+== [      ATT ] ============================================================================================
+   ABSOLUTE: fadd %st(1), %st(0)
+   RELATIVE: fadd %st(1), %st(0)
+
+== [    INTEL ] ============================================================================================
+   ABSOLUTE: fadd st0, st1
+   RELATIVE: fadd st0, st1
+
+== [ SEGMENTS ] ============================================================================================
+D8 C1 
+:  :..MODRM
+:..OPCODE
