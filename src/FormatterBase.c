@@ -234,7 +234,14 @@ ZyanStatus ZydisFormatterBasePrintAddressABS(const ZydisFormatter* formatter,
     ZyanU8 padding = (formatter->addr_padding_absolute ==
         ZYDIS_PADDING_AUTO) ? 0 : (ZyanU8)formatter->addr_padding_absolute;
     ZyanU8 auto_padding;
-    switch (context->instruction->address_width)
+    // Branch type check guards against non-branching instructions with relative operands (`XBEGIN`)
+    ZyanU8 tracked_attribute =
+        (context->instruction->meta.branch_type != ZYDIS_BRANCH_TYPE_NONE) &&
+        (context->operand->type == ZYDIS_OPERAND_TYPE_IMMEDIATE) &&
+        (context->operand->imm.is_relative)
+        ? context->instruction->operand_width
+        : context->instruction->address_width;
+    switch (tracked_attribute)
     {
     case 16:
         auto_padding =  4;
