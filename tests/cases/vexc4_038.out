@@ -2,7 +2,7 @@
    MNEMONIC: jkzd [ENC: VEX, MAP: DEFAULT, OPC: 0x74]
      LENGTH:  5
         SSZ: 64
-       EOSZ: 32
+       EOSZ: 64
        EASZ: 64
    CATEGORY: COND_BR
     ISA-SET: KNCJKBR
