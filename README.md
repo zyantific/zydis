@@ -171,11 +171,11 @@ Versions follow the [semantic versioning scheme](https://semver.org/). All stabi
 - Stable and preview versions are annotated with git tags
   - beta and other preview versions have `-beta`, `-rc`, etc. suffixes
 - `maintenance/v4` points to the code of the latest release of v4
-  - v4 is the latest stable major version and receives feature updates
-- `maintenance/v3` points to the code of the latest release of v3
-  - v3 won't get any feature updates but will receive security updates until 2025
+  - v4 won't get any feature updates but will receive security updates until the end of 2027
+- `maintenance/v3` points to the code of the last release of v3
+  - v3 has reached end-of-life and won't receive any security updates
 - `maintenance/v2` points to the code of the last legacy release of v2
-  - v2 is has reached end-of-life and won't receive any security updates
+  - v2 has reached end-of-life and won't receive any security updates
 
 ## Credits
 
