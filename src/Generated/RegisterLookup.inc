@@ -1,4 +1,4 @@
-static const ZydisRegisterLookupItem REG_LOOKUP[] =
+const ZydisRegisterLookupItem REG_LOOKUP[] =
 {
     /* NONE       */ { ZYDIS_REGCLASS_INVALID, -1, 0, 0 },
     /* AL         */ { ZYDIS_REGCLASS_GPR8, 0, 8, 8 },

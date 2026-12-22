@@ -25,6 +25,7 @@
 ***************************************************************************************************/
 
 #include <Zydis/Register.h>
+#include <Zydis/Internal/RegisterData.h>
 
 /* ============================================================================================== */
 /* Register strings                                                                               */
@@ -36,55 +37,12 @@
 /* Register-class mapping                                                                         */
 /* ============================================================================================== */
 
-/**
- * Defines the `ZydisRegisterMapItem` struct.
- */
-typedef struct ZydisRegisterLookupItem
-{
-    /**
-     * The register class.
-     */
-    ZydisRegisterClass class;
-    /**
-     * The register id.
-     */
-    ZyanI8 id;
-    /**
-     * The width of register 16- and 32-bit mode.
-     */
-    ZydisRegisterWidth width;
-    /**
-     * The width of register in 64-bit mode.
-     */
-    ZydisRegisterWidth width64;
-} ZydisRegisterLookupItem;
-
 #include <Generated/RegisterLookup.inc>
-
-/**
- * Defines the `ZydisRegisterClassLookupItem` struct.
- */
-typedef struct ZydisRegisterClassLookupItem_
-{
-    /**
-     * The lowest register of the current class.
-     */
-    ZydisRegister lo;
-    /**
-     * The highest register of the current class.
-     */
-    ZydisRegister hi;
-    /**
-     * The width of registers of the current class in 16- and 32-bit mode.
-     */
-    ZydisRegisterWidth width;
-    /**
-     * The width of registers of the current class in 64-bit mode.
-     */
-    ZydisRegisterWidth width64;
-} ZydisRegisterClassLookupItem;
-
 #include <Generated/RegisterClassLookup.inc>
+
+// The accessors in `RegisterData.h` use the enums as the bounds of the tables.
+ZYAN_STATIC_ASSERT(ZYAN_ARRAY_LENGTH(REG_LOOKUP) == ZYDIS_REGISTER_MAX_VALUE + 1);
+ZYAN_STATIC_ASSERT(ZYAN_ARRAY_LENGTH(REG_CLASS_LOOKUP) == ZYDIS_REGCLASS_MAX_VALUE + 1);
 
 /* ============================================================================================== */
 /* Exported functions                                                                             */
@@ -108,33 +66,17 @@ ZydisRegister ZydisRegisterEncode(ZydisRegisterClass register_class, ZyanU8 id)
         return ZYDIS_REGISTER_NONE;
     }
 
-    const ZydisRegisterClassLookupItem* item = &REG_CLASS_LOOKUP[register_class];
-    if (id <= (item->hi - item->lo))
-    {
-        return item->lo + id;
-    }
-
-    return ZYDIS_REGISTER_NONE;
+    return ZydisRegisterClassLookupRegister(register_class, id);
 }
 
 ZyanI8 ZydisRegisterGetId(ZydisRegister reg)
 {
-    if ((ZyanUSize)reg >= ZYAN_ARRAY_LENGTH(REG_LOOKUP))
-    {
-        return -1;
-    }
-
-    return REG_LOOKUP[reg].id;
+    return ZydisRegisterLookupId(reg);
 }
 
 ZydisRegisterClass ZydisRegisterGetClass(ZydisRegister reg)
 {
-    if ((ZyanUSize)reg >= ZYAN_ARRAY_LENGTH(REG_LOOKUP))
-    {
-        return ZYDIS_REGCLASS_INVALID;
-    }
-
-    return REG_LOOKUP[reg].class;
+    return ZydisRegisterLookupClass(reg);
 }
 
 ZydisRegisterWidth ZydisRegisterGetWidth(ZydisMachineMode mode, ZydisRegister reg)
@@ -144,9 +86,7 @@ ZydisRegisterWidth ZydisRegisterGetWidth(ZydisMachineMode mode, ZydisRegister re
         return 0;
     }
 
-    return (mode == ZYDIS_MACHINE_MODE_LONG_64)
-        ? REG_LOOKUP[reg].width64
-        : REG_LOOKUP[reg].width;
+    return ZydisRegisterLookupWidth(mode, reg);
 }
 
 ZydisRegister ZydisRegisterGetLargestEnclosing(ZydisMachineMode mode, ZydisRegister reg)
@@ -304,14 +244,7 @@ const ZydisShortString* ZydisRegisterGetStringWrapped(ZydisRegister reg)
 ZydisRegisterWidth ZydisRegisterClassGetWidth(ZydisMachineMode mode,
     ZydisRegisterClass register_class)
 {
-    if ((ZyanUSize)register_class >= ZYAN_ARRAY_LENGTH(REG_CLASS_LOOKUP))
-    {
-        return 0;
-    }
-
-    return (mode == ZYDIS_MACHINE_MODE_LONG_64)
-        ? REG_CLASS_LOOKUP[register_class].width64
-        : REG_CLASS_LOOKUP[register_class].width;
+    return ZydisRegisterClassLookupWidth(mode, register_class);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
