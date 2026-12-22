@@ -4901,7 +4901,15 @@ ZYDIS_EXPORT ZyanStatus ZydisEncoderDecodedInstructionToEncoderRequest(
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
+#ifdef ZYAN_NO_LIBC
+    // Without libc, `ZYAN_MEMCPY` writes single bytes, so `ZydisZeroStruct` would unroll to one
+    // store per byte of the request.
     ZYAN_MEMSET(request, 0, sizeof(ZydisEncoderRequest));
+#else
+    ZYAN_STATIC_ASSERT((sizeof(ZydisEncoderRequest) % 4) == 0);
+    ZYAN_STATIC_ASSERT(sizeof(ZydisEncoderRequest) <= ZYDIS_ZERO_STRUCT_MAX_SIZE);
+    ZydisZeroStruct(request, sizeof(ZydisEncoderRequest));
+#endif
     request->machine_mode = instruction->machine_mode;
     request->mnemonic = instruction->mnemonic;
     request->prefixes = instruction->attributes & ZYDIS_ENCODABLE_PREFIXES;
