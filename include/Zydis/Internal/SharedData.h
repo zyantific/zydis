@@ -795,11 +795,15 @@ typedef struct ZydisInstructionDefinitionLEGACY_
 #endif
 } ZydisInstructionDefinitionLEGACY;
 
+// The `ZYDIS_ATTRIB_ACCEPTS_*` attributes of the prefixes that a `LEGACY` definition accepts.
+#define ZYDIS_LEGACY_ACCEPTED_ATTRIBUTES(definition) \
+    ((ZyanU64)(definition)->accepts << 16)
+
 // Non-zero when a `LEGACY` definition accepts the prefix of a `ZYDIS_ATTRIB_ACCEPTS_*` attribute.
 #define ZYDIS_LEGACY_ACCEPTS(definition, attribute) \
-    ((((ZyanU64)(definition)->accepts) << 16) & (attribute))
+    (ZYDIS_LEGACY_ACCEPTED_ATTRIBUTES(definition) & (attribute))
 
-// `ZYDIS_LEGACY_ACCEPTS` and the decoder shift `accepts` left by 16 to get the attributes.
+// `ZYDIS_LEGACY_ACCEPTED_ATTRIBUTES` shifts `accepts` left by 16 to get the attributes.
 ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_LOCK             == (1ULL << 16));
 ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_REP              == (1ULL << 17));
 ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_REPE             == (1ULL << 18));

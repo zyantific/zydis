@@ -2180,7 +2180,7 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
         const ZydisInstructionDefinitionLEGACY* def =
             (const ZydisInstructionDefinitionLEGACY*)definition;
 
-        instruction->attributes |= (ZyanU64)def->accepts << 16;
+        instruction->attributes |= ZYDIS_LEGACY_ACCEPTED_ATTRIBUTES(def);
         if ((instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_LOCK) && state->prefixes.has_lock)
         {
             instruction->attributes |= ZYDIS_ATTRIB_HAS_LOCK;
