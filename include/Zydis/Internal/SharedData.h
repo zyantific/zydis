@@ -709,9 +709,8 @@ typedef enum ZydisMaskOverride_
 // enum types
 //
 // The widths are numbers, because the fields of the full build form groups of one or two whole
-// bytes, which keeps a field that the decoder reads for each instruction off a byte boundary. The
-// fields of a group share one declared type, because the Microsoft layout starts a new storage unit
-// where the size of the type changes.
+// bytes, so that one byte or word load reads a field. The fields of a group share one declared
+// type, because the Microsoft layout starts a new storage unit where the size of the type changes.
 ZYAN_STATIC_ASSERT(ZYDIS_MNEMONIC_REQUIRED_BITS        <= 12);
 ZYAN_STATIC_ASSERT(ZYDIS_CATEGORY_REQUIRED_BITS        <=  7);
 ZYAN_STATIC_ASSERT(ZYDIS_ISA_SET_REQUIRED_BITS         <=  9);
