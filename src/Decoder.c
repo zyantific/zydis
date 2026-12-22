@@ -4511,6 +4511,223 @@ static ZyanStatus ZydisNodeHandlerMvexE(const ZydisDecodedInstruction* instructi
 /* ---------------------------------------------------------------------------------------------- */
 
 /**
+ * The bits of the `reg` id that the CPU evaluates in 64-bit mode, by register kind.
+ *
+ * Row 1 applies to the `REX2` encoding and row 0 to each other encoding.
+ */
+static const ZyanU8 REG_ID_MASK_REG[2][ZYDIS_REGKIND_MAX_VALUE + 1] =
+{
+    // All encodings except `REX2`
+    {
+        /* INVALID */ 0,
+        /* GPR     */ (1 << 5) - 1,
+        /* X87     */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
+        /* MMX     */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
+        /* VR      */ (1 << 5) - 1,
+        /* TMM     */ (1 << 5) - 1,
+        /* SEGMENT */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
+        /* TEST    */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
+        /* CONTROL */ (1 << 5) - 1,
+        /* DEBUG   */ (1 << 5) - 1,
+        /* MASK    */ (1 << 5) - 1,
+        /* BOUND   */ (1 << 4) - 1, // ignore `R4`
+        /* BSR     */ (1 << 5) - 1
+    },
+    // `REX2`
+    {
+        /* INVALID */ 0,
+        /* GPR     */ (1 << 5) - 1,
+        /* X87     */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
+        /* MMX     */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
+        /* VR      */ (1 << 4) - 1, // ignore `REX2.R4`
+        /* TMM     */ (1 << 4) - 1, // ignore `REX2.R4`
+        /* SEGMENT */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
+        /* TEST    */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
+        /* CONTROL */ (1 << 5) - 1,
+        /* DEBUG   */ (1 << 5) - 1,
+        /* MASK    */ (1 << 4) - 1, // ignore `REX2.R4`
+        /* BOUND   */ (1 << 4) - 1, // ignore `R4`
+        /* BSR     */ (1 << 4) - 1  // ignore `REX2.R4`
+    }
+};
+
+/**
+ * The bits of the `rm` id that the CPU evaluates in 64-bit mode, by register kind.
+ *
+ * Row 1 applies to the `REX2` encoding and row 0 to each other encoding.
+ */
+static const ZyanU8 REG_ID_MASK_RM[2][ZYDIS_REGKIND_MAX_VALUE + 1] =
+{
+    // All encodings except `REX2`
+    {
+        /* INVALID */ 0,
+        /* GPR     */ (1 << 5) - 1,
+        /* X87     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* MMX     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* VR      */ (1 << 5) - 1,
+        // Ignore `B4` and VEX `X3`. `ZydisPopulateRegisterIds` rejects EVEX `X3`.
+        /* TMM     */ (1 << 4) - 1,
+        /* SEGMENT */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* TEST    */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* CONTROL */ (1 << 5) - 1,
+        /* DEBUG   */ (1 << 5) - 1,
+        /* MASK    */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* BOUND   */ (1 << 4) - 1, // ignore `X3|B4`
+        /* BSR     */ 0
+    },
+    // `REX2`
+    {
+        /* INVALID */ 0,
+        /* GPR     */ (1 << 5) - 1,
+        /* X87     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* MMX     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* VR      */ (1 << 4) - 1, // ignore `REX2.B4`
+        // Ignore `B4` and VEX `X3`. `ZydisPopulateRegisterIds` rejects EVEX `X3`.
+        /* TMM     */ (1 << 4) - 1,
+        /* SEGMENT */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* TEST    */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* CONTROL */ (1 << 5) - 1,
+        /* DEBUG   */ (1 << 5) - 1,
+        /* MASK    */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
+        /* BOUND   */ (1 << 4) - 1, // ignore `X3|B4`
+        /* BSR     */ 0
+    }
+};
+
+/**
+ * The number of valid register ids, by register kind.
+ *
+ * Row 1 applies to 64-bit mode and row 0 to the other modes.
+ */
+static const ZyanU8 REG_ID_COUNT[2][ZYDIS_REGKIND_MAX_VALUE + 1] =
+{
+    // 16/32 bit mode
+    {
+        /* INVALID */ 255,
+        /* GPR     */   8,
+        /* X87     */   8,
+        /* MMX     */   8,
+        /* VR      */   8,
+        /* TMM     */   8,
+        /* SEGMENT */   6,
+        /* TEST    */   8,
+        /* CONTROL */   8,
+        /* DEBUG   */   8,
+        /* MASK    */   8,
+        /* BOUND   */   4,
+        /* BSR     */   1
+    },
+    // 64 bit mode
+    {
+        /* INVALID */ 255,
+        /* GPR     */  32, // 16 if APX is not enabled (checked by `ZydisCheckErrorConditions`)
+        /* X87     */   8,
+        /* MMX     */   8,
+        /* VR      */  32,
+        /* TMM     */   8,
+        /* SEGMENT */   6,
+        /* TEST    */   8,
+        /* CONTROL */  16,
+        // Attempts to reference DR8..DR15 result in undefined opcode (#UD) exceptions. DR4 and
+        // DR5 are only valid, if the debug extension (DE) flag in CR4 is set. As we can't
+        // check this at runtime we just allow them.
+        /* DEBUG   */   8,
+        /* MASK    */   8,
+        /* BOUND   */   4,
+        // Only BSR0 is defined. Other BSR ids, including those formed by a set `R3` or `R4`,
+        // result in undefined opcode (#UD) exceptions.
+        /* BSR     */   1
+    }
+};
+
+/**
+ * Whether a control register exists, by register id.
+ *
+ * Attempts to reference CR1, CR5, CR6, CR7, and CR9..CR15 result in undefined opcode (#UD)
+ * exceptions.
+ */
+static const ZyanU8 REG_ID_VALID_CR[16] =
+{
+    1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
+};
+
+/**
+ * Populates the internal register id fields of an instruction with `LEGACY` encoding and performs
+ * sanity checks.
+ *
+ * @param   context     A pointer to the `ZydisDecoderContext` struct.
+ * @param   instruction A pointer to the `ZydisDecodedInstruction` struct.
+ * @param   def_reg     The type definition for the `.reg` encoded operand.
+ * @param   def_rm      The type definition for the `.rm` encoded operand.
+ *
+ * @return  A zyan status code.
+ *
+ * This is `ZydisPopulateRegisterIds` without the terms that are constant for a `LEGACY`
+ * instruction, which has no `vvvv` field and no `R4`, `X4`, `B4` or `V4` bit. Both functions have
+ * to agree on the status and on the ids for each register kind:
+ * - The id of `vvvv` is always 0 and needs no range check.
+ * - The masks apply in 64-bit mode only. The `rm` mask of `BSR` is 0 and would turn an invalid id
+ *   into a valid one in the other modes.
+ * - If `reg` and `rm` both hold a control register, only the id in `rm` is checked for existence.
+ */
+static ZyanStatus ZydisPopulateRegisterIdsLegacy(ZydisDecoderContext* context,
+    const ZydisDecodedInstruction* instruction, ZyanU8 def_reg, ZyanU8 def_rm)
+{
+    ZYAN_ASSERT(context);
+    ZYAN_ASSERT(instruction);
+
+    const ZyanBool is_64_bit  = (instruction->machine_mode == ZYDIS_MACHINE_MODE_LONG_64);
+    const ZyanBool is_mod_reg = context->reg_info.is_mod_reg;
+    const ZyanU8 modrm_rm     = instruction->raw.modrm.rm;
+    const ZyanBool has_sib    = !is_mod_reg && (modrm_rm == 4);
+
+    ZyanU8 id_reg   = instruction->raw.modrm.reg;
+    ZyanU8 id_rm    = modrm_rm;
+    ZyanU8 id_base  = has_sib ? instruction->raw.sib.base : modrm_rm;
+    ZyanU8 id_index = instruction->raw.sib.index;
+
+    if (is_64_bit)
+    {
+        id_reg   |= (context->vector_unified.R3 << 3);
+        id_rm    |= (context->vector_unified.B3 << 3);
+        id_base  |= (context->vector_unified.B3 << 3);
+        id_index |= (context->vector_unified.X3 << 3);
+
+        id_reg &= REG_ID_MASK_REG[0][def_reg];
+        if (is_mod_reg)
+        {
+            id_rm &= REG_ID_MASK_RM[0][def_rm];
+        }
+    }
+
+    if ((id_reg >= REG_ID_COUNT[is_64_bit][def_reg]) ||
+        (is_mod_reg && (id_rm >= REG_ID_COUNT[is_64_bit][def_rm])))
+    {
+        return ZYDIS_STATUS_BAD_REGISTER;
+    }
+
+    if (is_mod_reg && (def_rm == ZYDIS_REGKIND_CONTROL))
+    {
+        if (!REG_ID_VALID_CR[id_rm])
+        {
+            return ZYDIS_STATUS_BAD_REGISTER;
+        }
+    }
+    else if ((def_reg == ZYDIS_REGKIND_CONTROL) && !REG_ID_VALID_CR[id_reg])
+    {
+        return ZYDIS_STATUS_BAD_REGISTER;
+    }
+
+    context->reg_info.id_reg    = def_reg              ? id_reg   : -1;
+    context->reg_info.id_rm     = def_rm && is_mod_reg ? id_rm    : -1;
+    context->reg_info.id_ndsndd = (ZyanU8)-1;
+    context->reg_info.id_base   = !is_mod_reg          ? id_base  : -1;
+    context->reg_info.id_index  = !is_mod_reg          ? id_index : -1;
+
+    return ZYAN_STATUS_SUCCESS;
+}
+
+/**
  * Populates the internal register id fields for `REG`, `RM`, `NDSNDD`, `BASE` and `INDEX`/`VIDX`
  * encoded operands and performs sanity checks.
  *
@@ -4607,43 +4824,8 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
         // The masking emulates the actual CPU behavior and does not verify if the resulting ids
         // are actually valid for the given register kind.
 
-        const ZyanU8 non_gpr_mask = (ZyanU8)(1 << (is_rex2 ? 4 : 5)) - 1;
-
-        const ZyanU8 mask_reg[ZYDIS_REGKIND_MAX_VALUE + 1] =
-        {
-            /* INVALID */ 0,
-            /* GPR     */ (1 << 5) - 1,
-            /* X87     */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
-            /* MMX     */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
-            /* VR      */ non_gpr_mask, // ignore `REX2.R4`
-            /* TMM     */ non_gpr_mask, // ignore `REX2.R4`
-            /* SEGMENT */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
-            /* TEST    */ (1 << 3) - 1, // ignore `R4`, ignore `R3`
-            /* CONTROL */ (1 << 5) - 1,
-            /* DEBUG   */ (1 << 5) - 1,
-            /* MASK    */ non_gpr_mask, // ignore `REX2.R4`
-            /* BOUND   */ (1 << 4) - 1, // ignore `R4`
-            /* BSR     */ non_gpr_mask  // ignore `REX2.R4`
-        };
-        id_reg &= mask_reg[def_reg];
-
-        const ZyanU8 mask_rm[ZYDIS_REGKIND_MAX_VALUE + 1] =
-        {
-            /* INVALID */ 0,
-            /* GPR     */ (1 << 5) - 1,
-            /* X87     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
-            /* MMX     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
-            /* VR      */ non_gpr_mask, // ignore `REX2.B4`
-            /* TMM     */ (1 << 4) - 1, // ignore `B4`, ignore VEX `X3`, reject EVEX `X3` below
-            /* SEGMENT */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
-            /* TEST    */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
-            /* CONTROL */ (1 << 5) - 1,
-            /* DEBUG   */ (1 << 5) - 1,
-            /* MASK    */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
-            /* BOUND   */ (1 << 4) - 1, // ignore `X3|B4`
-            /* BSR     */ 0
-        };
-        id_rm &= (is_mod_reg ? mask_rm[def_rm] : 0xFF);
+        id_reg &= REG_ID_MASK_REG[is_rex2][def_reg];
+        id_rm &= (is_mod_reg ? REG_ID_MASK_RM[is_rex2][def_rm] : 0xFF);
 
         static const ZyanU8 mask_vvvv[ZYDIS_REGKIND_MAX_VALUE + 1] =
         {
@@ -4693,50 +4875,9 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
         return ZYDIS_STATUS_BAD_REGISTER;
     }
 
-    static const ZyanU8 available_regs[2][ZYDIS_REGKIND_MAX_VALUE + 1] =
-    {
-        // 16/32 bit mode
-        {
-            /* INVALID */ 255,
-            /* GPR     */   8,
-            /* X87     */   8,
-            /* MMX     */   8,
-            /* VR      */   8,
-            /* TMM     */   8,
-            /* SEGMENT */   6,
-            /* TEST    */   8,
-            /* CONTROL */   8,
-            /* DEBUG   */   8,
-            /* MASK    */   8,
-            /* BOUND   */   4,
-            /* BSR     */   1
-        },
-        // 64 bit mode
-        {
-            /* INVALID */ 255,
-            /* GPR     */  32, // 16 if APX is not enabled (checked by `ZydisCheckErrorConditions`)
-            /* X87     */   8,
-            /* MMX     */   8,
-            /* VR      */  32,
-            /* TMM     */   8,
-            /* SEGMENT */   6,
-            /* TEST    */   8,
-            /* CONTROL */  16,
-            // Attempts to reference DR8..DR15 result in undefined opcode (#UD) exceptions. DR4 and
-            // DR5 are only valid, if the debug extension (DE) flag in CR4 is set. As we can't
-            // check this at runtime we just allow them.
-            /* DEBUG   */   8,
-            /* MASK    */   8,
-            /* BOUND   */   4,
-            // Only BSR0 is defined. Other BSR ids, including those formed by a set `R3` or `R4`,
-            // result in undefined opcode (#UD) exceptions.
-            /* BSR     */   1
-        }
-    };
-
-    if ((id_reg >= available_regs[is_64_bit][def_reg]) ||
-        (id_vvvv >= available_regs[is_64_bit][def_vvvv]) ||
-        (is_mod_reg && (id_rm >= available_regs[is_64_bit][def_rm])))
+    if ((id_reg >= REG_ID_COUNT[is_64_bit][def_reg]) ||
+        (id_vvvv >= REG_ID_COUNT[is_64_bit][def_vvvv]) ||
+        (is_mod_reg && (id_rm >= REG_ID_COUNT[is_64_bit][def_rm])))
     {
         return ZYDIS_STATUS_BAD_REGISTER;
     }
@@ -4752,14 +4893,8 @@ static ZyanStatus ZydisPopulateRegisterIds(ZydisDecoderContext* context,
     }
     if (id_cr >= 0)
     {
-        // Attempts to reference CR1, CR5, CR6, CR7, and CR9..CR15 result in undefined opcode (#UD)
-        // exceptions
-        static const ZyanU8 lookup[16] =
-        {
-            1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
-        };
-        ZYAN_ASSERT((ZyanUSize)id_cr < ZYAN_ARRAY_LENGTH(lookup));
-        if (!lookup[id_cr])
+        ZYAN_ASSERT((ZyanUSize)id_cr < ZYAN_ARRAY_LENGTH(REG_ID_VALID_CR));
+        if (!REG_ID_VALID_CR[id_cr])
         {
             return ZYDIS_STATUS_BAD_REGISTER;
         }
@@ -5047,7 +5182,14 @@ static ZyanStatus ZydisCheckErrorConditions(ZydisDecoderState* state,
     }
 
     // Populate- and validate register constraints
-    ZYAN_CHECK(ZydisPopulateRegisterIds(context, instruction, def_reg, def_rm, def_ndsndd));
+    if (instruction->encoding == ZYDIS_INSTRUCTION_ENCODING_LEGACY)
+    {
+        ZYAN_CHECK(ZydisPopulateRegisterIdsLegacy(context, instruction, def_reg, def_rm));
+    }
+    else
+    {
+        ZYAN_CHECK(ZydisPopulateRegisterIds(context, instruction, def_reg, def_rm, def_ndsndd));
+    }
 
     // Without APX only 16 GPRs are available in 64-bit mode. `R4` and `V4` selecting one of the
     // extended GPRs result in undefined opcode (#UD) exceptions.
