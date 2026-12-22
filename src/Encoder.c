@@ -2953,53 +2953,53 @@ static ZyanBool ZydisArePrefixesCompatible(const ZydisEncoderInstructionMatch *m
 
     const ZydisInstructionDefinitionLEGACY *legacy_def =
         (const ZydisInstructionDefinitionLEGACY *)match->base_definition;
-    if ((!legacy_def->accepts_LOCK) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_LOCK)) &&
         (match->attributes & ZYDIS_ATTRIB_HAS_LOCK))
     {
         return ZYAN_FALSE;
     }
-    if ((!legacy_def->accepts_REP) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_REP)) &&
         (match->attributes & ZYDIS_ATTRIB_HAS_REP))
     {
         return ZYAN_FALSE;
     }
-    if ((!legacy_def->accepts_REPEREPZ) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_REPE)) &&
         (match->attributes & ZYDIS_ATTRIB_HAS_REPE))
     {
         return ZYAN_FALSE;
     }
-    if ((!legacy_def->accepts_REPNEREPNZ) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_REPNE)) &&
         (match->attributes & ZYDIS_ATTRIB_HAS_REPNE))
     {
         return ZYAN_FALSE;
     }
-    if ((!legacy_def->accepts_BOUND) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_BND)) &&
         (match->attributes & ZYDIS_ATTRIB_HAS_BND))
     {
         return ZYAN_FALSE;
     }
-    if ((!legacy_def->accepts_XACQUIRE) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_XACQUIRE)) &&
         (match->attributes & ZYDIS_ATTRIB_HAS_XACQUIRE))
     {
         return ZYAN_FALSE;
     }
-    if ((!legacy_def->accepts_XRELEASE) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_XRELEASE)) &&
         (match->attributes & ZYDIS_ATTRIB_HAS_XRELEASE))
     {
         return ZYAN_FALSE;
     }
-    if ((!legacy_def->accepts_branch_hints) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_BRANCH_HINTS)) &&
         (match->attributes & (ZYDIS_ATTRIB_HAS_BRANCH_NOT_TAKEN |
                               ZYDIS_ATTRIB_HAS_BRANCH_TAKEN)))
     {
         return ZYAN_FALSE;
     }
-    if ((!legacy_def->accepts_NOTRACK) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_NOTRACK)) &&
         (match->attributes & ZYDIS_ATTRIB_HAS_NOTRACK))
     {
         return ZYAN_FALSE;
     }
-    if ((!legacy_def->accepts_hle_without_lock) &&
+    if ((!ZYDIS_LEGACY_ACCEPTS(legacy_def, ZYDIS_ATTRIB_ACCEPTS_HLE_WITHOUT_LOCK)) &&
         (match->attributes & (ZYDIS_ATTRIB_HAS_XACQUIRE |
                               ZYDIS_ATTRIB_HAS_XRELEASE)) &&
         !(match->attributes & ZYDIS_ATTRIB_HAS_LOCK))

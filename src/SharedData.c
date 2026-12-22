@@ -36,12 +36,15 @@
 
 #ifdef ZYDIS_MINIMAL_MODE
 #   define ZYDIS_NOTMIN(x)
+#   define ZYDIS_ACCEPTS(x) ((x) & 0x001)
 #else
 #   define ZYDIS_NOTMIN(x) , x
+#   define ZYDIS_ACCEPTS(x) (x)
 #endif
 
 #include <Generated/InstructionDefinitions.inc>
 
+#undef ZYDIS_ACCEPTS
 #undef ZYDIS_NOTMIN
 
 /* ---------------------------------------------------------------------------------------------- */
