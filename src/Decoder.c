@@ -65,6 +65,80 @@
 /* ---------------------------------------------------------------------------------------------- */
 
 /**
+ * Defines the `ZydisDecoderPrefixes` struct.
+ */
+typedef struct ZydisDecoderPrefixes_
+{
+    /**
+     * Signals, if the instruction has a `LOCK` prefix (`F0`).
+     *
+     * This prefix originally belongs to group 1, but separating it from the other ones makes
+     * parsing easier for us later.
+     */
+    ZyanBool has_lock;
+    /**
+     * Signals, if the instruction has an operand-size override prefix (`66`).
+     */
+    ZyanBool has_osz_override;
+    /**
+     * The effective prefix of group 1 (either `F2` or `F3`).
+     */
+    ZyanU8 group1;
+    /**
+     * The effective prefix of group 2 (`2E`, `36`, `3E`, `26`, `64` or `65`).
+     */
+    ZyanU8 group2;
+    /**
+     * The effective segment prefix.
+     */
+    ZyanU8 effective_segment;
+    /**
+     * The prefix that should be treated as the mandatory-prefix, if the
+     * current instruction needs one.
+     *
+     * The last `F3`/`F2` prefix has precedence over previous ones and
+     * `F3`/`F2` in general have precedence over `66`.
+     */
+    ZyanU8 mandatory_candidate;
+    /**
+     * The offset of the effective `LOCK` prefix.
+     */
+    ZyanU8 offset_lock;
+    /**
+     * The offset of the effective prefix in group 1.
+     */
+    ZyanU8 offset_group1;
+    /**
+     * The offset of the effective prefix in group 2.
+     */
+    ZyanU8 offset_group2;
+    /**
+     * The offset of the operand-size override prefix (`66`).
+     *
+     * This is the only prefix in group 3.
+     */
+    ZyanU8 offset_osz_override;
+    /**
+     * The offset of the address-size override prefix (`67`).
+     *
+     * This is the only prefix in group 4.
+     */
+    ZyanU8 offset_asz_override;
+    /**
+     * The offset of the effective segment prefix.
+     */
+    ZyanU8 offset_segment;
+    /**
+     * The offset of the mandatory-candidate prefix.
+     */
+    ZyanU8 offset_mandatory;
+    /**
+     * The offset of a possible `CET` `no-lock` prefix.
+     */
+    ZyanI8 offset_notrack;
+} ZydisDecoderPrefixes;
+
+/**
  * Defines the `ZydisDecoderState` struct.
  */
 typedef struct ZydisDecoderState_
@@ -87,77 +161,12 @@ typedef struct ZydisDecoderState_
     ZyanUSize buffer_len;
     /**
      * Prefix information.
+     *
+     * The struct lives outside of the state to keep the prefixes in memory. GCC splits a member
+     * struct into scalars and writes all of them back before each out-of-line call that takes the
+     * state.
      */
-    struct
-    {
-        /**
-         * Signals, if the instruction has a `LOCK` prefix (`F0`).
-         *
-         * This prefix originally belongs to group 1, but separating it from the other ones makes
-         * parsing easier for us later.
-         */
-        ZyanBool has_lock;
-        /**
-         * Signals, if the instruction has an operand-size override prefix (`66`).
-         */
-        ZyanBool has_osz_override;
-        /**
-         * The effective prefix of group 1 (either `F2` or `F3`).
-         */
-        ZyanU8 group1;
-        /**
-         * The effective prefix of group 2 (`2E`, `36`, `3E`, `26`, `64` or `65`).
-         */
-        ZyanU8 group2;
-        /**
-         * The effective segment prefix.
-         */
-        ZyanU8 effective_segment;
-        /**
-         * The prefix that should be treated as the mandatory-prefix, if the
-         * current instruction needs one.
-         *
-         * The last `F3`/`F2` prefix has precedence over previous ones and
-         * `F3`/`F2` in general have precedence over `66`.
-         */
-        ZyanU8 mandatory_candidate;
-        /**
-         * The offset of the effective `LOCK` prefix.
-         */
-        ZyanU8 offset_lock;
-        /**
-         * The offset of the effective prefix in group 1.
-         */
-        ZyanU8 offset_group1;
-        /**
-         * The offset of the effective prefix in group 2.
-         */
-        ZyanU8 offset_group2;
-        /**
-         * The offset of the operand-size override prefix (`66`).
-         *
-         * This is the only prefix in group 3.
-         */
-        ZyanU8 offset_osz_override;
-        /**
-         * The offset of the address-size override prefix (`67`).
-         *
-         * This is the only prefix in group 4.
-         */
-        ZyanU8 offset_asz_override;
-        /**
-         * The offset of the effective segment prefix.
-         */
-        ZyanU8 offset_segment;
-        /**
-         * The offset of the mandatory-candidate prefix.
-         */
-        ZyanU8 offset_mandatory;
-        /**
-         * The offset of a possible `CET` `no-lock` prefix.
-         */
-        ZyanI8 offset_notrack;
-    } prefixes;
+    ZydisDecoderPrefixes* prefixes;
 } ZydisDecoderState;
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -2220,10 +2229,10 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
         if (def->accepts_LOCK)
         {
             instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_LOCK;
-            if (state->prefixes.has_lock)
+            if (state->prefixes->has_lock)
             {
                 instruction->attributes |= ZYDIS_ATTRIB_HAS_LOCK;
-                instruction->raw.prefixes[state->prefixes.offset_lock].type =
+                instruction->raw.prefixes[state->prefixes->offset_lock].type =
                     ZYDIS_PREFIX_TYPE_EFFECTIVE;
             }
         }
@@ -2256,7 +2265,7 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
             instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_HLE_WITHOUT_LOCK;
         }
 
-        switch (state->prefixes.group1)
+        switch (state->prefixes->group1)
         {
         case 0xF2:
             if (instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_REPNE)
@@ -2304,29 +2313,29 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
         default:
             break;
         }
-        if ((instruction->raw.prefixes[state->prefixes.offset_group1].type ==
+        if ((instruction->raw.prefixes[state->prefixes->offset_group1].type ==
              ZYDIS_PREFIX_TYPE_IGNORED) &&
             (instruction->attributes & (
              ZYDIS_ATTRIB_HAS_REP | ZYDIS_ATTRIB_HAS_REPE | ZYDIS_ATTRIB_HAS_REPNE |
              ZYDIS_ATTRIB_HAS_BND | ZYDIS_ATTRIB_HAS_XACQUIRE | ZYDIS_ATTRIB_HAS_XRELEASE)))
         {
-            instruction->raw.prefixes[state->prefixes.offset_group1].type =
+            instruction->raw.prefixes[state->prefixes->offset_group1].type =
                 ZYDIS_PREFIX_TYPE_EFFECTIVE;
         }
 
         if (def->accepts_branch_hints)
         {
             instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_BRANCH_HINTS;
-            switch (state->prefixes.group2)
+            switch (state->prefixes->group2)
             {
             case 0x2E:
                 instruction->attributes |= ZYDIS_ATTRIB_HAS_BRANCH_NOT_TAKEN;
-                instruction->raw.prefixes[state->prefixes.offset_group2].type =
+                instruction->raw.prefixes[state->prefixes->offset_group2].type =
                     ZYDIS_PREFIX_TYPE_EFFECTIVE;
                 break;
             case 0x3E:
                 instruction->attributes |= ZYDIS_ATTRIB_HAS_BRANCH_TAKEN;
-                instruction->raw.prefixes[state->prefixes.offset_group2].type =
+                instruction->raw.prefixes[state->prefixes->offset_group2].type =
                     ZYDIS_PREFIX_TYPE_EFFECTIVE;
                 break;
             default:
@@ -2338,10 +2347,10 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
         {
             instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_NOTRACK;
             if (ZYDIS_DECODER_MODE_ACTIVE(state->decoder, ZYDIS_DECODER_MODE_CET) &&
-                (state->prefixes.offset_notrack >= 0))
+                (state->prefixes->offset_notrack >= 0))
             {
                 instruction->attributes |= ZYDIS_ATTRIB_HAS_NOTRACK;
-                instruction->raw.prefixes[state->prefixes.offset_notrack].type =
+                instruction->raw.prefixes[state->prefixes->offset_notrack].type =
                     ZYDIS_PREFIX_TYPE_EFFECTIVE;
             }
         }
@@ -2349,10 +2358,10 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
         if (def->accepts_segment && !def->accepts_branch_hints)
         {
             instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_SEGMENT;
-            if (state->prefixes.effective_segment &&
+            if (state->prefixes->effective_segment &&
                 !(instruction->attributes & ZYDIS_ATTRIB_HAS_NOTRACK))
             {
-                switch (state->prefixes.effective_segment)
+                switch (state->prefixes->effective_segment)
                 {
                 case 0x2E:
                     instruction->attributes |= ZYDIS_ATTRIB_HAS_SEGMENT_CS;
@@ -2378,7 +2387,7 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
             }
             if (instruction->attributes & ZYDIS_ATTRIB_HAS_SEGMENT)
             {
-                instruction->raw.prefixes[state->prefixes.offset_segment].type =
+                instruction->raw.prefixes[state->prefixes->offset_segment].type =
                     ZYDIS_PREFIX_TYPE_EFFECTIVE;
             }
         }
@@ -2393,9 +2402,9 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
         if (definition->accepts_segment)
         {
             instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_SEGMENT;
-            if (state->prefixes.effective_segment)
+            if (state->prefixes->effective_segment)
             {
-                switch (state->prefixes.effective_segment)
+                switch (state->prefixes->effective_segment)
                 {
                 case 0x2E:
                     instruction->attributes |= ZYDIS_ATTRIB_HAS_SEGMENT_CS;
@@ -2421,7 +2430,7 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
             }
             if (instruction->attributes & ZYDIS_ATTRIB_HAS_SEGMENT)
             {
-                instruction->raw.prefixes[state->prefixes.offset_segment].type =
+                instruction->raw.prefixes[state->prefixes->offset_segment].type =
                     ZYDIS_PREFIX_TYPE_EFFECTIVE;
             }
         }
@@ -3278,16 +3287,16 @@ static ZyanStatus ZydisCollectOptionalPrefixes(ZydisDecoderState* state,
         switch (prefix_byte)
         {
         case 0xF0:
-            state->prefixes.has_lock = ZYAN_TRUE;
-            state->prefixes.offset_lock = offset;
+            state->prefixes->has_lock = ZYAN_TRUE;
+            state->prefixes->offset_lock = offset;
             break;
         case 0xF2:
             ZYAN_FALLTHROUGH;
         case 0xF3:
-            state->prefixes.group1 = prefix_byte;
-            state->prefixes.mandatory_candidate = prefix_byte;
-            state->prefixes.offset_group1 = offset;
-            state->prefixes.offset_mandatory = offset;
+            state->prefixes->group1 = prefix_byte;
+            state->prefixes->mandatory_candidate = prefix_byte;
+            state->prefixes->offset_group1 = offset;
+            state->prefixes->offset_mandatory = offset;
             break;
         case 0x2E:
             ZYAN_FALLTHROUGH;
@@ -3299,38 +3308,38 @@ static ZyanStatus ZydisCollectOptionalPrefixes(ZydisDecoderState* state,
             if (state->decoder->machine_mode == ZYDIS_MACHINE_MODE_LONG_64)
             {
                 if ((prefix_byte == 0x3E) &&
-                    (state->prefixes.effective_segment != 0x64) &&
-                    (state->prefixes.effective_segment != 0x65))
+                    (state->prefixes->effective_segment != 0x64) &&
+                    (state->prefixes->effective_segment != 0x65))
                 {
-                    state->prefixes.offset_notrack = offset;
+                    state->prefixes->offset_notrack = offset;
                 }
-                state->prefixes.group2 = prefix_byte;
-                state->prefixes.offset_group2 = offset;
+                state->prefixes->group2 = prefix_byte;
+                state->prefixes->offset_group2 = offset;
                 break;
             }
             ZYAN_FALLTHROUGH;
         case 0x64:
             ZYAN_FALLTHROUGH;
         case 0x65:
-            state->prefixes.group2 = prefix_byte;
-            state->prefixes.offset_group2 = offset;
-            state->prefixes.effective_segment = prefix_byte;
-            state->prefixes.offset_segment = offset;
-            state->prefixes.offset_notrack = -1;
+            state->prefixes->group2 = prefix_byte;
+            state->prefixes->offset_group2 = offset;
+            state->prefixes->effective_segment = prefix_byte;
+            state->prefixes->offset_segment = offset;
+            state->prefixes->offset_notrack = -1;
             break;
         case 0x66:
-            state->prefixes.has_osz_override = ZYAN_TRUE;
-            state->prefixes.offset_osz_override = offset;
-            if (!state->prefixes.mandatory_candidate)
+            state->prefixes->has_osz_override = ZYAN_TRUE;
+            state->prefixes->offset_osz_override = offset;
+            if (!state->prefixes->mandatory_candidate)
             {
-                state->prefixes.mandatory_candidate = 0x66;
-                state->prefixes.offset_mandatory = offset;
+                state->prefixes->mandatory_candidate = 0x66;
+                state->prefixes->offset_mandatory = offset;
             }
             instruction->attributes |= ZYDIS_ATTRIB_HAS_OPERANDSIZE;
             break;
         case 0x67:
             // context->prefixes.has_asz_override = ZYAN_TRUE;
-            state->prefixes.offset_asz_override = offset;
+            state->prefixes->offset_asz_override = offset;
             instruction->attributes |= ZYDIS_ATTRIB_HAS_ADDRESSSIZE;
             break;
         default:
@@ -3361,12 +3370,12 @@ static ZyanStatus ZydisCollectOptionalPrefixes(ZydisDecoderState* state,
 
     if (instruction->attributes & ZYDIS_ATTRIB_HAS_OPERANDSIZE)
     {
-        instruction->raw.prefixes[state->prefixes.offset_osz_override].type =
+        instruction->raw.prefixes[state->prefixes->offset_osz_override].type =
             ZYDIS_PREFIX_TYPE_EFFECTIVE;
     }
     if (instruction->attributes & ZYDIS_ATTRIB_HAS_ADDRESSSIZE)
     {
-        instruction->raw.prefixes[state->prefixes.offset_asz_override].type =
+        instruction->raw.prefixes[state->prefixes->offset_asz_override].type =
             ZYDIS_PREFIX_TYPE_EFFECTIVE;
     }
     if (rex)
@@ -3375,9 +3384,9 @@ static ZyanStatus ZydisCollectOptionalPrefixes(ZydisDecoderState* state,
         ZydisDecodeREX(state->context, instruction, rex);
     }
     if ((state->decoder->machine_mode != ZYDIS_MACHINE_MODE_LONG_64) &&
-        (state->prefixes.group2 == 0x3E))
+        (state->prefixes->group2 == 0x3E))
     {
-        state->prefixes.offset_notrack = state->prefixes.offset_group2;
+        state->prefixes->offset_notrack = state->prefixes->offset_group2;
     }
 
     return ZYAN_STATUS_SUCCESS;
@@ -3864,11 +3873,11 @@ static ZyanStatus ZydisNodeHandlerOpcode(ZydisDecoderState* state,
                     {
                         return ZYDIS_STATUS_ILLEGAL_REX2;
                     }
-                    if (state->prefixes.has_lock)
+                    if (state->prefixes->has_lock)
                     {
                         return ZYDIS_STATUS_ILLEGAL_LOCK;
                     }
-                    if (state->prefixes.mandatory_candidate)
+                    if (state->prefixes->mandatory_candidate)
                     {
                         return ZYDIS_STATUS_ILLEGAL_LEGACY_PFX;
                     }
@@ -3979,11 +3988,11 @@ static ZyanStatus ZydisNodeHandlerOpcode(ZydisDecoderState* state,
                     {
                         return ZYDIS_STATUS_ILLEGAL_REX2;
                     }
-                    if (state->prefixes.has_lock)
+                    if (state->prefixes->has_lock)
                     {
                         return ZYDIS_STATUS_ILLEGAL_LOCK;
                     }
-                    if (state->prefixes.mandatory_candidate)
+                    if (state->prefixes->mandatory_candidate)
                     {
                         return ZYDIS_STATUS_ILLEGAL_LEGACY_PFX;
                     }
@@ -4049,7 +4058,7 @@ static ZyanStatus ZydisNodeHandlerOpcode(ZydisDecoderState* state,
                 {
                     return ZYDIS_STATUS_ILLEGAL_REX2;
                 }
-                if (state->prefixes.has_lock)
+                if (state->prefixes->has_lock)
                 {
                     return ZYDIS_STATUS_ILLEGAL_LOCK;
                 }
@@ -4215,7 +4224,7 @@ static ZyanStatus ZydisNodeHandlerMandatoryPrefix(const ZydisDecoderState* state
 
     // Pure routing: whether the candidate is actually consumed (and how the prefix is
     // classified) is decided at definition time, once the acting definition is known.
-    switch (state->prefixes.mandatory_candidate)
+    switch (state->prefixes->mandatory_candidate)
     {
     case 0x66: *index = 2; break;
     case 0xF3: *index = 3; break;
@@ -4847,7 +4856,7 @@ static ZyanStatus ZydisCheckErrorConditions(ZydisDecoderState* state,
             return ZYDIS_STATUS_DECODING_ERROR;
         }
 
-        if (state->prefixes.has_lock && !def->accepts_LOCK)
+        if (state->prefixes->has_lock && !def->accepts_LOCK)
         {
             return ZYDIS_STATUS_ILLEGAL_LOCK;
         }
@@ -5225,10 +5234,10 @@ static ZyanStatus ZydisTreeWalkFilters(ZydisDecoderState* state,
             status = ZydisNodeHandlerModrmRm(state, instruction, &index);
             break;
         case ZYDIS_NODETYPE_PREFIX_GROUP1:
-            index = state->prefixes.group1 ? 1 : 0;
+            index = state->prefixes->group1 ? 1 : 0;
             break;
         case ZYDIS_NODETYPE_PREFIX_GROUP3:
-            index = state->prefixes.has_osz_override ? 1 : 0;
+            index = state->prefixes->has_osz_override ? 1 : 0;
             break;
         case ZYDIS_NODETYPE_MANDATORY_PREFIX:
             status = ZydisNodeHandlerMandatoryPrefix(state, &index);
@@ -5399,7 +5408,7 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
                 // no `3DNOW` definition consumes a candidate, so a `3DNOW` candidate is never
                 // mandatory.
                 if ((instruction->encoding != ZYDIS_INSTRUCTION_ENCODING_3DNOW) &&
-                    (state->prefixes.mandatory_candidate != 0x00))
+                    (state->prefixes->mandatory_candidate != 0x00))
                 {
                     const ZydisInstructionDefinitionLEGACY* legacy_def =
                         (const ZydisInstructionDefinitionLEGACY*)definition;
@@ -5409,22 +5418,22 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
                         // The field does not correspond to the candidate one-to-one: string ops
                         // fold the F2 and F3 variants onto a single record (`mandatory_prefix == 2`
                         // reached with an F2 candidate), so only the non-zero test is authoritative.
-                        instruction->raw.prefixes[state->prefixes.offset_mandatory].type =
+                        instruction->raw.prefixes[state->prefixes->offset_mandatory].type =
                             ZYDIS_PREFIX_TYPE_MANDATORY;
-                        if (state->prefixes.mandatory_candidate == 0x66)
+                        if (state->prefixes->mandatory_candidate == 0x66)
                         {
                             instruction->attributes &= ~ZYDIS_ATTRIB_HAS_OPERANDSIZE;
                         }
                     }
                     else
                     {
-                        instruction->raw.prefixes[state->prefixes.offset_mandatory].type =
+                        instruction->raw.prefixes[state->prefixes->offset_mandatory].type =
                             ZYDIS_PREFIX_TYPE_IGNORED;
-                        if ((state->prefixes.mandatory_candidate == 0x66) &&
-                            (state->prefixes.offset_osz_override ==
-                                state->prefixes.offset_mandatory))
+                        if ((state->prefixes->mandatory_candidate == 0x66) &&
+                            (state->prefixes->offset_osz_override ==
+                                state->prefixes->offset_mandatory))
                         {
-                            instruction->raw.prefixes[state->prefixes.offset_mandatory].type =
+                            instruction->raw.prefixes[state->prefixes->offset_mandatory].type =
                                 ZYDIS_PREFIX_TYPE_EFFECTIVE;
                         }
                     }
@@ -5434,7 +5443,7 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
                         (state->context->vector_unified.W)) &&
                     (instruction->attributes & ZYDIS_ATTRIB_HAS_OPERANDSIZE))
                 {
-                    instruction->raw.prefixes[state->prefixes.offset_osz_override].type =
+                    instruction->raw.prefixes[state->prefixes->offset_osz_override].type =
                         ZYDIS_PREFIX_TYPE_EFFECTIVE;
                 }
             }
@@ -5684,7 +5693,11 @@ ZyanStatus ZydisDecoderDecodeInstruction(const ZydisDecoder* decoder, ZydisDecod
     state.decoder = decoder;
     state.buffer = (const ZyanU8*)buffer;
     state.buffer_len = length;
-    state.prefixes.offset_notrack = -1;
+
+    ZydisDecoderPrefixes prefixes;
+    ZYAN_MEMSET(&prefixes, 0, sizeof(prefixes));
+    prefixes.offset_notrack = -1;
+    state.prefixes = &prefixes;
 
     ZydisDecoderContext default_context;
     if (!context)
