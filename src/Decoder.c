@@ -4595,7 +4595,9 @@ static const ZyanU8 REG_ID_MASK_RM[2][ZYDIS_REGKIND_MAX_VALUE + 1] =
 };
 
 /**
- * The number of valid register ids, by register kind.
+ * The exclusive upper bound of the register ids, by register kind.
+ *
+ * `REG_ID_VALID_CR` lists the control registers that exist below the bound.
  *
  * Row 1 applies to 64-bit mode and row 0 to the other modes.
  */
