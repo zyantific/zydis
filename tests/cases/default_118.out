@@ -1,0 +1,33 @@
+== [    BASIC ] ============================================================================================
+   MNEMONIC: mov [ENC: DEFAULT, MAP: DEFAULT, OPC: 0x8E]
+     LENGTH:  3
+        SSZ: 64
+       EOSZ: 32
+       EASZ: 64
+   CATEGORY: DATAXFER
+    ISA-SET: I86
+    ISA-EXT: BASE
+ EXCEPTIONS: NONE
+ ATTRIBUTES: HAS_MODRM HAS_REX 
+  OPTIMIZED: 8E C0 
+
+== [ OPERANDS ] ============================================================================================
+##       TYPE  VISIBILITY  ACTION      ENCODING   SIZE  NELEM  ELEMSZ  ELEMTYPE                        VALUE
+--  ---------  ----------  ------  ------------   ----  -----  ------  --------  ---------------------------
+ 0   REGISTER    EXPLICIT       W     MODRM_REG     16      1      16       INT                           es
+ 1   REGISTER    EXPLICIT       R      MODRM_RM     16      1      16       INT                           ax
+--  ---------  ----------  ------  ------------   ----  -----  ------  --------  ---------------------------
+
+== [      ATT ] ============================================================================================
+   ABSOLUTE: mov %ax, %es
+   RELATIVE: mov %ax, %es
+
+== [    INTEL ] ============================================================================================
+   ABSOLUTE: mov es, ax
+   RELATIVE: mov es, ax
+
+== [ SEGMENTS ] ============================================================================================
+44 8E C0 
+:  :  :..MODRM
+:  :..OPCODE
+:..REX
