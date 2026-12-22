@@ -4742,6 +4742,9 @@ static ZyanStatus ZydisPopulateRegisterIdsLegacy(ZydisDecoderContext* context,
  *
  * This function sets all unused register ids to `-1`.
  *
+ * `ZydisPopulateRegisterIdsLegacy` repeats the rules of this function that apply to an instruction
+ * with `LEGACY` encoding, so a change of one of them has to be made in both functions.
+ *
  * Definition encoding:
  * - `def_reg`  -> `ZydisRegisterKind`
  * - `def_rm`   -> `ZydisRegisterKind` (`.mod == 3`) or ZydisMemoryOperandType (`.mod != 3`)
