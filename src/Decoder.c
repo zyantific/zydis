@@ -4582,8 +4582,7 @@ static const ZyanU8 REG_ID_MASK_RM[2][ZYDIS_REGKIND_MAX_VALUE + 1] =
         /* X87     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
         /* MMX     */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
         /* VR      */ (1 << 4) - 1, // ignore `REX2.B4`
-        // Ignore `B4` and VEX `X3`. `ZydisPopulateRegisterIds` rejects EVEX `X3`.
-        /* TMM     */ (1 << 4) - 1,
+        /* TMM     */ (1 << 4) - 1, // ignore `REX2.B4`
         /* SEGMENT */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
         /* TEST    */ (1 << 3) - 1, // ignore `X3|B4`, ignore `B3`
         /* CONTROL */ (1 << 5) - 1,
