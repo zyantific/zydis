@@ -25,13 +25,15 @@
 ***************************************************************************************************/
 
 #include <Zydis/Disassembler.h>
+#include <Zydis/Internal/FormatterBase.h>
 #include <Zycore/LibC.h>
 
 /* ============================================================================================== */
 /* Internal helpers                                                                               */
 /* ============================================================================================== */
 
-static ZyanStatus ZydisDisassemble(ZydisMachineMode machine_mode,
+// Out of line, so that the two public functions share one body. GCC otherwise copies it into both.
+static ZYAN_NOINLINE ZyanStatus ZydisDisassemble(ZydisMachineMode machine_mode,
     ZyanU64 runtime_address, const void* buffer, ZyanUSize length,
     ZydisDisassembledInstruction *instruction, ZydisFormatterStyle style)
 {
@@ -39,11 +41,6 @@ static ZyanStatus ZydisDisassemble(ZydisMachineMode machine_mode,
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
-
-    *instruction = (ZydisDisassembledInstruction)
-    {
-      .runtime_address = runtime_address
-    };
 
     // Derive the stack width from the address width.
     ZydisStackWidth stack_width;
@@ -62,24 +59,42 @@ static ZyanStatus ZydisDisassemble(ZydisMachineMode machine_mode,
         stack_width = ZYDIS_STACK_WIDTH_16;
         break;
     default:
+        ZYAN_MEMSET(instruction, 0, sizeof(*instruction));
+        instruction->runtime_address = runtime_address;
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
     ZydisDecoder decoder;
     ZYAN_CHECK(ZydisDecoderInit(&decoder, machine_mode, stack_width));
 
+    // The decoder zeroes `info` and each operand that it decodes. The rest of the struct is zeroed
+    // here.
+    instruction->runtime_address = runtime_address;
+    ZYAN_MEMSET(instruction->text, 0, sizeof(instruction->text));
+
     ZydisDecoderContext ctx;
-    ZYAN_CHECK(ZydisDecoderDecodeInstruction(&decoder, &ctx, buffer, length, &instruction->info));
+    const ZyanStatus status = ZydisDecoderDecodeInstruction(&decoder, &ctx, buffer, length,
+        &instruction->info);
+    if (!ZYAN_SUCCESS(status))
+    {
+        if (!length)
+        {
+            // The decoder rejects a length of 0 before it zeroes `info`.
+            ZYAN_MEMSET(&instruction->info, 0, sizeof(instruction->info));
+        }
+        ZYAN_MEMSET(instruction->operands, 0, sizeof(instruction->operands));
+        return status;
+    }
+
+    const ZyanU8 operand_count = instruction->info.operand_count;
+    ZYAN_MEMSET(&instruction->operands[operand_count], 0,
+        (ZYDIS_MAX_OPERAND_COUNT - operand_count) * sizeof(instruction->operands[0]));
     ZYAN_CHECK(ZydisDecoderDecodeOperands(&decoder, &ctx, &instruction->info,
-        instruction->operands, instruction->info.operand_count));
+        instruction->operands, operand_count));
 
-    ZydisFormatter formatter;
-    ZYAN_CHECK(ZydisFormatterInit(&formatter, style));
-    ZYAN_CHECK(ZydisFormatterFormatInstruction(&formatter, &instruction->info,
+    return ZydisFormatterFormatInstruction(ZydisFormatterGetPreset(style), &instruction->info,
         instruction->operands, instruction->info.operand_count_visible, instruction->text,
-        sizeof(instruction->text), runtime_address, ZYAN_NULL));
-
-    return ZYAN_STATUS_SUCCESS;
+        sizeof(instruction->text), runtime_address, ZYAN_NULL);
 }
 
 /* ============================================================================================== */

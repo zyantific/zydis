@@ -107,6 +107,13 @@ static void ZydisFormatterBufferInitTokenized(ZydisFormatterBuffer* buffer,
     *(char*)user_buffer = '\0';
 }
 
+const ZydisFormatter* ZydisFormatterGetPreset(ZydisFormatterStyle style)
+{
+    ZYAN_ASSERT((ZyanUSize)style <= ZYDIS_FORMATTER_STYLE_MAX_VALUE);
+
+    return FORMATTER_PRESETS[style];
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */

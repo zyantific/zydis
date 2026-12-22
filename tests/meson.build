@@ -1,4 +1,6 @@
 if not tests.disabled() and decoder.enabled() and formatter.enabled() and minimal.disabled()
+  disassembler_test = executable('ZydisTestDisassembler', 'disassembler.c', dependencies: [zydis_dep])
+  test('ZydisTestDisassembler', disassembler_test)
   formatter_test = executable('ZydisTestFormatter', 'formatter.c', dependencies: [zydis_dep])
   test('ZydisTestFormatter', formatter_test)
 endif
