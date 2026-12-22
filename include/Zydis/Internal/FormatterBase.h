@@ -367,6 +367,19 @@ ZyanStatus ZydisFormatterBasePrintDecorator(const ZydisFormatter* formatter,
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
+/* Formatter presets                                                                              */
+/* ============================================================================================== */
+
+/**
+ * Returns the preset of a formatter style.
+ *
+ * @param   style   The formatter style, which has to be valid.
+ *
+ * @return  A pointer to the formatter that `ZydisFormatterInit` copies for the style.
+ */
+const ZydisFormatter* ZydisFormatterGetPreset(ZydisFormatterStyle style);
+
+/* ============================================================================================== */
 
 #ifdef __cplusplus
 }
