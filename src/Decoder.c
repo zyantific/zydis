@@ -5420,7 +5420,7 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
 
 #ifndef ZYDIS_MINIMAL_MODE
 
-            instruction->operand_count = definition->operand_count;
+            instruction->operand_count = (ZyanU8)definition->operand_count;
             instruction->operand_count_visible = definition->operand_count_visible;
             state->context->definition = definition;
 
