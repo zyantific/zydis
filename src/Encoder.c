@@ -3185,7 +3185,8 @@ static ZyanStatus ZydisFindMatchingDefinition(const ZydisEncoderRequest *request
         return ZYDIS_STATUS_IMPOSSIBLE_INSTRUCTION;
     }
 
-    for (ZyanU8 i = 0; i < definition_count; ++i, ++definition)
+    const ZydisEncodableInstruction *const definition_end = definition + definition_count;
+    for (; definition < definition_end; ++definition)
     {
         if (definition->operand_mask != operand_mask)
         {
@@ -3268,7 +3269,6 @@ static ZyanStatus ZydisFindMatchingDefinition(const ZydisEncoderRequest *request
             {
                 continue;
             }
-            ++i;
             definition = match->definition;
             base_definition = match->base_definition;
         }
