@@ -2165,44 +2165,7 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
     ZYAN_ASSERT(instruction);
     ZYAN_ASSERT(definition);
 
-    if (definition->cpu_state != ZYDIS_RW_ACTION_NONE)
-    {
-        static const ZydisInstructionAttributes mapping[ZYDIS_RW_ACTION_MAX_VALUE + 1] =
-        {
-            /* NONE      */ 0,
-            /* READ      */ ZYDIS_ATTRIB_CPU_STATE_CR,
-            /* WRITE     */ ZYDIS_ATTRIB_CPU_STATE_CW,
-            /* READWRITE */ ZYDIS_ATTRIB_CPU_STATE_CR | ZYDIS_ATTRIB_CPU_STATE_CW
-        };
-        ZYAN_ASSERT(definition->cpu_state < ZYAN_ARRAY_LENGTH(mapping));
-        instruction->attributes |= mapping[definition->cpu_state];
-    }
-
-    if (definition->fpu_state != ZYDIS_RW_ACTION_NONE)
-    {
-        static const ZydisInstructionAttributes mapping[ZYDIS_RW_ACTION_MAX_VALUE + 1] =
-        {
-            /* NONE      */ 0,
-            /* READ      */ ZYDIS_ATTRIB_FPU_STATE_CR,
-            /* WRITE     */ ZYDIS_ATTRIB_FPU_STATE_CW,
-            /* READWRITE */ ZYDIS_ATTRIB_FPU_STATE_CR | ZYDIS_ATTRIB_FPU_STATE_CW
-        };
-        ZYAN_ASSERT(definition->fpu_state < ZYAN_ARRAY_LENGTH(mapping));
-        instruction->attributes |= mapping[definition->fpu_state];
-    }
-
-    if (definition->xmm_state != ZYDIS_RW_ACTION_NONE)
-    {
-        static const ZydisInstructionAttributes mapping[ZYDIS_RW_ACTION_MAX_VALUE + 1] =
-        {
-            /* NONE      */ 0,
-            /* READ      */ ZYDIS_ATTRIB_XMM_STATE_CR,
-            /* WRITE     */ ZYDIS_ATTRIB_XMM_STATE_CW,
-            /* READWRITE */ ZYDIS_ATTRIB_XMM_STATE_CR | ZYDIS_ATTRIB_XMM_STATE_CW
-        };
-        ZYAN_ASSERT(definition->xmm_state < ZYAN_ARRAY_LENGTH(mapping));
-        instruction->attributes |= mapping[definition->xmm_state];
-    }
+    instruction->attributes |= (ZyanU64)definition->states << 10;
 
     if (definition->is_privileged)
     {
@@ -2217,43 +2180,12 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
         const ZydisInstructionDefinitionLEGACY* def =
             (const ZydisInstructionDefinitionLEGACY*)definition;
 
-        if (def->accepts_LOCK)
+        instruction->attributes |= ZYDIS_LEGACY_ACCEPTED_ATTRIBUTES(def);
+        if ((instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_LOCK) && state->prefixes.has_lock)
         {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_LOCK;
-            if (state->prefixes.has_lock)
-            {
-                instruction->attributes |= ZYDIS_ATTRIB_HAS_LOCK;
-                instruction->raw.prefixes[state->prefixes.offset_lock].type =
-                    ZYDIS_PREFIX_TYPE_EFFECTIVE;
-            }
-        }
-        if (def->accepts_REP)
-        {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_REP;
-        }
-        if (def->accepts_REPEREPZ)
-        {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_REPE;
-        }
-        if (def->accepts_REPNEREPNZ)
-        {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_REPNE;
-        }
-        if (def->accepts_BOUND)
-        {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_BND;
-        }
-        if (def->accepts_XACQUIRE)
-        {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_XACQUIRE;
-        }
-        if (def->accepts_XRELEASE)
-        {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_XRELEASE;
-        }
-        if (def->accepts_hle_without_lock)
-        {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_HLE_WITHOUT_LOCK;
+            instruction->attributes |= ZYDIS_ATTRIB_HAS_LOCK;
+            instruction->raw.prefixes[state->prefixes.offset_lock].type =
+                ZYDIS_PREFIX_TYPE_EFFECTIVE;
         }
 
         switch (state->prefixes.group1)
@@ -2267,7 +2199,7 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
             if (instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_XACQUIRE)
             {
                 if ((instruction->attributes & ZYDIS_ATTRIB_HAS_LOCK) ||
-                    (def->accepts_hle_without_lock))
+                    (instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_HLE_WITHOUT_LOCK))
                 {
                     instruction->attributes |= ZYDIS_ATTRIB_HAS_XACQUIRE;
                     break;
@@ -2294,7 +2226,7 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
             if (instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_XRELEASE)
             {
                 if ((instruction->attributes & ZYDIS_ATTRIB_HAS_LOCK) ||
-                    (def->accepts_hle_without_lock))
+                    (instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_HLE_WITHOUT_LOCK))
                 {
                     instruction->attributes |= ZYDIS_ATTRIB_HAS_XRELEASE;
                     break;
@@ -2314,9 +2246,8 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
                 ZYDIS_PREFIX_TYPE_EFFECTIVE;
         }
 
-        if (def->accepts_branch_hints)
+        if (instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_BRANCH_HINTS)
         {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_BRANCH_HINTS;
             switch (state->prefixes.group2)
             {
             case 0x2E:
@@ -2334,19 +2265,17 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
             }
         }
 
-        if (def->accepts_NOTRACK)
+        if ((instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_NOTRACK) &&
+            ZYDIS_DECODER_MODE_ACTIVE(state->decoder, ZYDIS_DECODER_MODE_CET) &&
+            (state->prefixes.offset_notrack >= 0))
         {
-            instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_NOTRACK;
-            if (ZYDIS_DECODER_MODE_ACTIVE(state->decoder, ZYDIS_DECODER_MODE_CET) &&
-                (state->prefixes.offset_notrack >= 0))
-            {
-                instruction->attributes |= ZYDIS_ATTRIB_HAS_NOTRACK;
-                instruction->raw.prefixes[state->prefixes.offset_notrack].type =
-                    ZYDIS_PREFIX_TYPE_EFFECTIVE;
-            }
+            instruction->attributes |= ZYDIS_ATTRIB_HAS_NOTRACK;
+            instruction->raw.prefixes[state->prefixes.offset_notrack].type =
+                ZYDIS_PREFIX_TYPE_EFFECTIVE;
         }
 
-        if (def->accepts_segment && !def->accepts_branch_hints)
+        if (def->accepts_segment &&
+            !(instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_BRANCH_HINTS))
         {
             instruction->attributes |= ZYDIS_ATTRIB_ACCEPTS_SEGMENT;
             if (state->prefixes.effective_segment &&
@@ -4847,7 +4776,7 @@ static ZyanStatus ZydisCheckErrorConditions(ZydisDecoderState* state,
             return ZYDIS_STATUS_DECODING_ERROR;
         }
 
-        if (state->prefixes.has_lock && !def->accepts_LOCK)
+        if (state->prefixes.has_lock && !ZYDIS_LEGACY_ACCEPTS(def, ZYDIS_ATTRIB_ACCEPTS_LOCK))
         {
             return ZYDIS_STATUS_ILLEGAL_LOCK;
         }
@@ -5491,7 +5420,7 @@ static ZyanStatus ZydisDecodeInstruction(ZydisDecoderState* state,
 
 #ifndef ZYDIS_MINIMAL_MODE
 
-            instruction->operand_count = definition->operand_count;
+            instruction->operand_count = (ZyanU8)definition->operand_count;
             instruction->operand_count_visible = definition->operand_count_visible;
             state->context->definition = definition;
 

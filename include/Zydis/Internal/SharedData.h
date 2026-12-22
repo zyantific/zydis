@@ -257,37 +257,15 @@ typedef struct ZydisOperandDefinition_
     ZyanU8 type                            ZYAN_BITFIELD(ZYDIS_SEMANTIC_OPTYPE_REQUIRED_BITS);
     ZyanU8 visibility                      ZYAN_BITFIELD(ZYDIS_OPERAND_VISIBILITY_REQUIRED_BITS);
     ZyanU8 actions                         ZYAN_BITFIELD(ZYDIS_OPERAND_ACTION_REQUIRED_BITS);
-    ZyanU8 element_type                    ZYAN_BITFIELD(ZYDIS_IELEMENT_TYPE_REQUIRED_BITS);
     ZyanBool is_multisource4               ZYAN_BITFIELD(1);
     ZyanBool ignore_seg_override           ZYAN_BITFIELD(1);
+    ZyanU8 element_type;
     ZyanU8 size_reference;
     ZyanU8 details_reference;
 } ZydisOperandDefinition;
 
 /* ---------------------------------------------------------------------------------------------- */
 /* Instruction definition                                                                         */
-/* ---------------------------------------------------------------------------------------------- */
-
-/**
- * Defines the `ZydisReadWriteAction` enum.
- */
-typedef enum ZydisReadWriteAction_
-{
-    ZYDIS_RW_ACTION_NONE,
-    ZYDIS_RW_ACTION_READ,
-    ZYDIS_RW_ACTION_WRITE,
-    ZYDIS_RW_ACTION_READWRITE,
-
-    /**
-     * Maximum value of this enum.
-     */
-    ZYDIS_RW_ACTION_MAX_VALUE = ZYDIS_RW_ACTION_READWRITE,
-    /**
-     * The minimum number of bits required to represent all values of this enum.
-     */
-    ZYDIS_RW_ACTION_REQUIRED_BITS = ZYAN_BITS_TO_REPRESENT(ZYDIS_RW_ACTION_MAX_VALUE)
-} ZydisReadWriteAction;
-
 /* ---------------------------------------------------------------------------------------------- */
 
 /**
@@ -729,48 +707,57 @@ typedef enum ZydisMaskOverride_
 
 // MSVC does not correctly execute the `pragma pack(1)` compiler-directive, if we use the correct
 // enum types
-ZYAN_STATIC_ASSERT(ZYDIS_MNEMONIC_REQUIRED_BITS        <= 16);
-ZYAN_STATIC_ASSERT(ZYDIS_CATEGORY_REQUIRED_BITS        <=  8);
-ZYAN_STATIC_ASSERT(ZYDIS_ISA_SET_REQUIRED_BITS         <= 16);
-ZYAN_STATIC_ASSERT(ZYDIS_ISA_EXT_REQUIRED_BITS         <=  8);
-ZYAN_STATIC_ASSERT(ZYDIS_BRANCH_TYPE_REQUIRED_BITS     <=  8);
-ZYAN_STATIC_ASSERT(ZYDIS_EXCEPTION_CLASS_REQUIRED_BITS <=  8);
-ZYAN_STATIC_ASSERT(ZYDIS_OPDEF_REQUIRED_BITS           <=  8);
-ZYAN_STATIC_ASSERT(ZYDIS_RW_ACTION_REQUIRED_BITS       <=  8);
+//
+// The widths are numbers, because the fields of the full build form groups of one or two whole
+// bytes, so that one byte or word load reads a field. The fields of a group share one declared
+// type, because the Microsoft layout starts a new storage unit where the size of the type changes.
+ZYAN_STATIC_ASSERT(ZYDIS_MNEMONIC_REQUIRED_BITS        <= 12);
+ZYAN_STATIC_ASSERT(ZYDIS_CATEGORY_REQUIRED_BITS        <=  7);
+ZYAN_STATIC_ASSERT(ZYDIS_ISA_SET_REQUIRED_BITS         <=  9);
+ZYAN_STATIC_ASSERT(ZYDIS_ISA_EXT_REQUIRED_BITS         <=  7);
+ZYAN_STATIC_ASSERT(ZYDIS_BRANCH_TYPE_REQUIRED_BITS     <=  3);
+ZYAN_STATIC_ASSERT(ZYDIS_EXCEPTION_CLASS_REQUIRED_BITS <=  7);
+ZYAN_STATIC_ASSERT(ZYDIS_OPDEF_REQUIRED_BITS           <=  5);
 
 #ifndef ZYDIS_MINIMAL_MODE
 #   define ZYDIS_INSTRUCTION_DEFINITION_BASE \
-        ZyanU16 mnemonic                       ZYAN_BITFIELD(ZYDIS_MNEMONIC_REQUIRED_BITS); \
-        ZyanU8 operand_count                   ZYAN_BITFIELD( 4); \
-        ZyanU8 operand_count_visible           ZYAN_BITFIELD( 3); \
+        ZyanU16 mnemonic                       ZYAN_BITFIELD(12); \
+        ZyanU16 operand_count                  ZYAN_BITFIELD( 4); \
         ZyanU16 operand_reference              ZYAN_BITFIELD(15); \
-        ZyanU8 operand_size_map                ZYAN_BITFIELD( 3); \
-        ZyanU8 address_size_map                ZYAN_BITFIELD( 2); \
-        ZyanU8 flags_reference                 ZYAN_BITFIELD( 7); \
+        ZyanU16 accepts_segment                ZYAN_BITFIELD( 1); \
+        ZyanU8 category                        ZYAN_BITFIELD( 7); \
         ZyanBool requires_protected_mode       ZYAN_BITFIELD( 1); \
+        ZyanU16 isa_set                        ZYAN_BITFIELD( 9); \
+        ZyanU16 flags_reference                ZYAN_BITFIELD( 7); \
+        ZyanU8 isa_ext                         ZYAN_BITFIELD( 7); \
         ZyanBool no_compat_mode                ZYAN_BITFIELD( 1); \
-        ZyanU8 category                        ZYAN_BITFIELD(ZYDIS_CATEGORY_REQUIRED_BITS); \
-        ZyanU16 isa_set                        ZYAN_BITFIELD(ZYDIS_ISA_SET_REQUIRED_BITS); \
-        ZyanU8 isa_ext                         ZYAN_BITFIELD(ZYDIS_ISA_EXT_REQUIRED_BITS); \
-        ZyanU8 branch_type                     ZYAN_BITFIELD(ZYDIS_BRANCH_TYPE_REQUIRED_BITS); \
-        ZyanU8 exception_class                 ZYAN_BITFIELD(ZYDIS_EXCEPTION_CLASS_REQUIRED_BITS); \
-        ZyanU8 op_reg                          ZYAN_BITFIELD(ZYDIS_OPDEF_REQUIRED_BITS); \
-        ZyanU8 op_rm                           ZYAN_BITFIELD(ZYDIS_OPDEF_REQUIRED_BITS); \
-        ZyanU8 cpu_state                       ZYAN_BITFIELD(ZYDIS_RW_ACTION_REQUIRED_BITS); \
-        ZyanU8 fpu_state                       ZYAN_BITFIELD(ZYDIS_RW_ACTION_REQUIRED_BITS); \
-        ZyanU8 xmm_state                       ZYAN_BITFIELD(ZYDIS_RW_ACTION_REQUIRED_BITS); \
-        ZyanBool accepts_segment               ZYAN_BITFIELD( 1); \
-        ZyanBool is_privileged                 ZYAN_BITFIELD( 1)
+        ZyanU8 exception_class                 ZYAN_BITFIELD( 7); \
+        ZyanBool is_privileged                 ZYAN_BITFIELD( 1); \
+        ZyanU8 op_rm                           ZYAN_BITFIELD( 5); \
+        ZyanU8 branch_type                     ZYAN_BITFIELD( 3); \
+        ZyanU8 states                          ZYAN_BITFIELD( 6); \
+        ZyanU8 address_size_map                ZYAN_BITFIELD( 2); \
+        ZyanU8 op_reg                          ZYAN_BITFIELD( 5); \
+        ZyanU8 operand_count_visible           ZYAN_BITFIELD( 3); \
+        ZyanU8 operand_size_map                ZYAN_BITFIELD( 3)
 #else
 #   define ZYDIS_INSTRUCTION_DEFINITION_BASE \
-        ZyanU16 mnemonic                       ZYAN_BITFIELD(ZYDIS_MNEMONIC_REQUIRED_BITS); \
-        ZyanU8 operand_size_map                ZYAN_BITFIELD( 3); \
-        ZyanU8 address_size_map                ZYAN_BITFIELD( 2); \
+        ZyanU16 mnemonic                       ZYAN_BITFIELD(12); \
         ZyanBool requires_protected_mode       ZYAN_BITFIELD( 1); \
         ZyanBool no_compat_mode                ZYAN_BITFIELD( 1); \
-        ZyanU8 op_reg                          ZYAN_BITFIELD(ZYDIS_OPDEF_REQUIRED_BITS); \
-        ZyanU8 op_rm                           ZYAN_BITFIELD(ZYDIS_OPDEF_REQUIRED_BITS)
+        ZyanU8 op_rm                           ZYAN_BITFIELD( 5); \
+        ZyanU8 address_size_map                ZYAN_BITFIELD( 2); \
+        ZyanU8 op_reg                          ZYAN_BITFIELD( 5); \
+        ZyanU8 operand_size_map                ZYAN_BITFIELD( 3)
 #endif
+
+// The decoder shifts `states` left by 10 to get the state attributes of an instruction.
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_CPU_STATE_CR == (1ULL << 10));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_CPU_STATE_CW == (1ULL << 11));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_FPU_STATE_CR == (1ULL << 12));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_FPU_STATE_CW == (1ULL << 13));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_XMM_STATE_CR == (1ULL << 14));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_XMM_STATE_CW == (1ULL << 15));
 
 #define ZYDIS_INSTRUCTION_DEFINITION_BASE_VECTOR \
     ZYDIS_INSTRUCTION_DEFINITION_BASE; \
@@ -796,22 +783,36 @@ typedef struct ZydisInstructionDefinition_
 typedef struct ZydisInstructionDefinitionLEGACY_
 {
     ZYDIS_INSTRUCTION_DEFINITION_BASE;
-    ZyanBool accepts_LOCK                  ZYAN_BITFIELD( 1);
+    // `mandatory_prefix` is the legacy prefix byte consumed as part of opcode selection: 0 = none,
+    // 1 = 0x66, 2 = 0xF3, 3 = 0xF2.
 #ifndef ZYDIS_MINIMAL_MODE
-    ZyanBool accepts_REP                   ZYAN_BITFIELD( 1);
-    ZyanBool accepts_REPEREPZ              ZYAN_BITFIELD( 1);
-    ZyanBool accepts_REPNEREPNZ            ZYAN_BITFIELD( 1);
-    ZyanBool accepts_BOUND                 ZYAN_BITFIELD( 1);
-    ZyanBool accepts_XACQUIRE              ZYAN_BITFIELD( 1);
-    ZyanBool accepts_XRELEASE              ZYAN_BITFIELD( 1);
-    ZyanBool accepts_NOTRACK               ZYAN_BITFIELD( 1);
-    ZyanBool accepts_hle_without_lock      ZYAN_BITFIELD( 1);
-    ZyanBool accepts_branch_hints          ZYAN_BITFIELD( 1);
-#endif
-    // Legacy prefix byte consumed as part of opcode selection: 0 = none, 1 = 0x66, 2 = 0xF3,
-    // 3 = 0xF2.
+    ZyanU16 accepts                        ZYAN_BITFIELD(10);
+    ZyanU16 mandatory_prefix               ZYAN_BITFIELD( 2);
+#else
+    ZyanU8 accepts                         ZYAN_BITFIELD( 1);
     ZyanU8 mandatory_prefix                ZYAN_BITFIELD( 2);
+#endif
 } ZydisInstructionDefinitionLEGACY;
+
+// The `ZYDIS_ATTRIB_ACCEPTS_*` attributes of the prefixes that a `LEGACY` definition accepts.
+#define ZYDIS_LEGACY_ACCEPTED_ATTRIBUTES(definition) \
+    ((ZyanU64)(definition)->accepts << 16)
+
+// Non-zero when a `LEGACY` definition accepts the prefix of a `ZYDIS_ATTRIB_ACCEPTS_*` attribute.
+#define ZYDIS_LEGACY_ACCEPTS(definition, attribute) \
+    (ZYDIS_LEGACY_ACCEPTED_ATTRIBUTES(definition) & (attribute))
+
+// `ZYDIS_LEGACY_ACCEPTED_ATTRIBUTES` shifts `accepts` left by 16 to get the attributes.
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_LOCK             == (1ULL << 16));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_REP              == (1ULL << 17));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_REPE             == (1ULL << 18));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_REPNE            == (1ULL << 19));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_BND              == (1ULL << 20));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_XACQUIRE         == (1ULL << 21));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_XRELEASE         == (1ULL << 22));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_HLE_WITHOUT_LOCK == (1ULL << 23));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_BRANCH_HINTS     == (1ULL << 24));
+ZYAN_STATIC_ASSERT(ZYDIS_ATTRIB_ACCEPTS_NOTRACK          == (1ULL << 25));
 
 /**
  * Defines the `ZydisInstructionDefinition3DNOW` struct.
