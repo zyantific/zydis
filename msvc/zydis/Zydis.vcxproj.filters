@@ -149,6 +149,9 @@
     <ClInclude Include="..\..\include\Zydis\Zydis.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\include\Zydis\Internal\RegisterData.h">
+      <Filter>Header Files\Internal</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\include\Zydis\Internal\SharedData.h">
       <Filter>Header Files\Internal</Filter>
     </ClInclude>

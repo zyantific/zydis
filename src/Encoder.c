@@ -32,6 +32,7 @@
 #include <Zydis/Encoder.h>
 #include <Zydis/Utils.h>
 #include <Zydis/Internal/EncoderData.h>
+#include <Zydis/Internal/RegisterData.h>
 #include <Zydis/Internal/SharedData.h>
 
 /* ============================================================================================== */
@@ -735,7 +736,7 @@ static ZyanU8 ZydisGetPhysicalId(ZydisRegister reg, ZydisRegisterClass reg_class
     ZyanU8 reg_id;
     if (reg_class != ZYDIS_REGCLASS_GPR8)
     {
-        reg_id = (ZyanU8)ZydisRegisterGetId(reg);
+        reg_id = (ZyanU8)ZydisRegisterLookupId(reg);
         ZYAN_ASSERT(reg_id != 0xFF);
     }
     else
@@ -766,7 +767,7 @@ static ZyanU8 ZydisGetPhysicalId(ZydisRegister reg, ZydisRegisterClass reg_class
 static ZyanBool ZydisIsRegisterAllowed(ZydisEncoderInstructionMatch *match, ZydisRegister reg,
     ZydisRegisterClass reg_class)
 {
-    const ZyanI8 reg_id = ZydisRegisterGetId(reg);
+    const ZyanI8 reg_id = ZydisRegisterLookupId(reg);
     ZYAN_ASSERT(reg_id >= 0);
     if (match->request->machine_mode != ZYDIS_MACHINE_MODE_LONG_64)
     {
@@ -888,8 +889,8 @@ static ZyanBool ZydisValidateRexType(ZydisEncoderInstructionMatch *match, ZydisR
         }
         break;
     default:
-        if ((ZydisRegisterGetId(reg) > 7) ||
-            (!addressing_mode && (ZydisRegisterGetClass(reg) == ZYDIS_REGCLASS_GPR64)))
+        if ((ZydisRegisterLookupId(reg) > 7) ||
+            (!addressing_mode && (ZydisRegisterLookupClass(reg) == ZYDIS_REGCLASS_GPR64)))
         {
             if (match->rex_type == ZYDIS_REX_TYPE_UNKNOWN)
             {
@@ -930,7 +931,7 @@ static ZyanBool ZydisIsValidAddressingClass(ZydisEncoderInstructionMatch *match,
     case ZYDIS_REGCLASS_GPR32:
     case ZYDIS_REGCLASS_GPR64:
     {
-        const ZyanI8 reg_id = ZydisRegisterGetId(reg);
+        const ZyanI8 reg_id = ZydisRegisterLookupId(reg);
         result = is_64;
         if (result && reg_id >= 16)
         {
@@ -1334,8 +1335,8 @@ static ZyanBool ZydisIsRegisterOperandCompatible(ZydisEncoderInstructionMatch *m
     const ZydisEncoderOperand *user_op, const ZydisOperandDefinition *def_op)
 {
     const ZydisOperandDetails *details = ZydisGetOperandDetails(def_op);
-    const ZydisRegisterClass reg_class = ZydisRegisterGetClass(user_op->reg.value);
-    const ZydisRegisterWidth reg_width = ZydisRegisterClassGetWidth(match->request->machine_mode,
+    const ZydisRegisterClass reg_class = ZydisRegisterLookupClass(user_op->reg.value);
+    const ZydisRegisterWidth reg_width = ZydisRegisterClassLookupWidth(match->request->machine_mode,
         reg_class);
     if (reg_width == 0)
     {
@@ -1362,7 +1363,7 @@ static ZyanBool ZydisIsRegisterOperandCompatible(ZydisEncoderInstructionMatch *m
             {
                 return ZYAN_FALSE;
             }
-            if (details->reg.reg.id != ZydisRegisterGetId(user_op->reg.value))
+            if (details->reg.reg.id != ZydisRegisterLookupId(user_op->reg.value))
             {
                 return ZYAN_FALSE;
             }
@@ -1379,7 +1380,7 @@ static ZyanBool ZydisIsRegisterOperandCompatible(ZydisEncoderInstructionMatch *m
             {
                 return ZYAN_FALSE;
             }
-            if (details->reg.reg.id != ZydisRegisterGetId(user_op->reg.value))
+            if (details->reg.reg.id != ZydisRegisterLookupId(user_op->reg.value))
             {
                 return ZYAN_FALSE;
             }
@@ -1603,7 +1604,7 @@ static ZyanBool ZydisIsRegisterOperandCompatible(ZydisEncoderInstructionMatch *m
         {
             1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0
         };
-        const ZyanI8 reg_id = ZydisRegisterGetId(user_op->reg.value);
+        const ZyanI8 reg_id = ZydisRegisterLookupId(user_op->reg.value);
         if ((match->request->machine_mode != ZYDIS_MACHINE_MODE_LONG_64) &&
             (reg_id == 8))
         {
@@ -1980,13 +1981,13 @@ static ZyanBool ZydisIsMemoryOperandCompatible(ZydisEncoderInstructionMatch *mat
                 return ZYAN_FALSE;
             }
         }
-        const ZydisRegisterClass reg_base_class = ZydisRegisterGetClass(user_op->mem.base);
+        const ZydisRegisterClass reg_base_class = ZydisRegisterLookupClass(user_op->mem.base);
         if ((reg_base_class == ZYDIS_REGCLASS_INVALID) &&
             (user_op->mem.base != ZYDIS_REGISTER_NONE))
         {
             return ZYAN_FALSE;
         }
-        const ZydisRegisterClass reg_index_class = ZydisRegisterGetClass(user_op->mem.index);
+        const ZydisRegisterClass reg_index_class = ZydisRegisterLookupClass(user_op->mem.index);
         if ((reg_index_class == ZYDIS_REGCLASS_INVALID) &&
             (user_op->mem.index != ZYDIS_REGISTER_NONE))
         {
@@ -1995,7 +1996,7 @@ static ZyanBool ZydisIsMemoryOperandCompatible(ZydisEncoderInstructionMatch *mat
         if (is_vsib)
         {
             const ZyanU8 mode_width = ZydisGetMachineModeWidth(match->request->machine_mode);
-            const ZyanI8 reg_index_id = ZydisRegisterGetId(user_op->mem.index);
+            const ZyanI8 reg_index_id = ZydisRegisterLookupId(user_op->mem.index);
             if (((match->request->machine_mode != ZYDIS_MACHINE_MODE_LONG_64) ||
                  (reg_base_class != ZYDIS_REGCLASS_GPR64)) &&
                  (reg_base_class != ZYDIS_REGCLASS_GPR32) &&
@@ -2005,12 +2006,12 @@ static ZyanBool ZydisIsMemoryOperandCompatible(ZydisEncoderInstructionMatch *mat
             }
             if ((reg_base_class == ZYDIS_REGCLASS_GPR32) &&
                 (mode_width != 64) &&
-                (ZydisRegisterGetId(user_op->mem.base) > 7))
+                (ZydisRegisterLookupId(user_op->mem.base) > 7))
             {
                 return ZYAN_FALSE;
             }
             if ((match->definition->encoding != ZYDIS_INSTRUCTION_ENCODING_EVEX) &&
-                (ZydisRegisterGetId(user_op->mem.base) > 15))
+                (ZydisRegisterLookupId(user_op->mem.base) > 15))
             {
                 return ZYAN_FALSE;
             }
@@ -2072,7 +2073,7 @@ static ZyanBool ZydisIsMemoryOperandCompatible(ZydisEncoderInstructionMatch *mat
             }
             else
             {
-                candidate_easz = (ZyanU8)ZydisRegisterClassGetWidth(match->request->machine_mode,
+                candidate_easz = (ZyanU8)ZydisRegisterClassLookupWidth(match->request->machine_mode,
                     reg_base_class);
             }
         }
@@ -2084,7 +2085,7 @@ static ZyanBool ZydisIsMemoryOperandCompatible(ZydisEncoderInstructionMatch *mat
             }
             else
             {
-                candidate_easz = (ZyanU8)ZydisRegisterClassGetWidth(match->request->machine_mode,
+                candidate_easz = (ZyanU8)ZydisRegisterClassLookupWidth(match->request->machine_mode,
                     reg_index_class);
             }
         }
@@ -2729,9 +2730,9 @@ static ZyanBool ZydisCheckConstraints(const ZydisEncoderInstructionMatch *match)
             ZYAN_ASSERT(operands[0].type == ZYDIS_OPERAND_TYPE_REGISTER);
             ZYAN_ASSERT(operands[1].type == ZYDIS_OPERAND_TYPE_MEMORY);
             ZYAN_ASSERT(operands[2].type == ZYDIS_OPERAND_TYPE_REGISTER);
-            const ZyanI8 dest = ZydisRegisterGetId(operands[0].reg.value);
-            const ZyanI8 index = ZydisRegisterGetId(operands[1].mem.index);
-            const ZyanI8 mask = ZydisRegisterGetId(operands[2].reg.value);
+            const ZyanI8 dest = ZydisRegisterLookupId(operands[0].reg.value);
+            const ZyanI8 index = ZydisRegisterLookupId(operands[1].mem.index);
+            const ZyanI8 mask = ZydisRegisterLookupId(operands[2].reg.value);
             // If any pair of the index, mask, or destination registers are the same, the
             // instruction results a UD fault.
             if ((dest == index) || (dest == mask) || (index == mask))
@@ -2798,8 +2799,8 @@ static ZyanBool ZydisCheckConstraints(const ZydisEncoderInstructionMatch *match)
         ZYAN_ASSERT(match->request->operand_count == 3);
         ZYAN_ASSERT(operands[0].type == ZYDIS_OPERAND_TYPE_REGISTER);
         ZYAN_ASSERT(operands[2].type == ZYDIS_OPERAND_TYPE_MEMORY);
-        const ZyanI8 dest = ZydisRegisterGetId(operands[0].reg.value);
-        const ZyanI8 index = ZydisRegisterGetId(operands[2].mem.index);
+        const ZyanI8 dest = ZydisRegisterLookupId(operands[0].reg.value);
+        const ZyanI8 index = ZydisRegisterLookupId(operands[2].mem.index);
         // EVEX: The instruction will #UD fault if the destination vector zmm1 is the same as
         // index vector VINDEX.
         // MVEX: The KNC GATHER instructions forbid using the same vector register for destination
@@ -3082,8 +3083,8 @@ static ZyanBool ZydisHandleSwappableDefinition(ZydisEncoderInstructionMatch *mat
     // Check for possible `VEX` optimization
     ZYAN_ASSERT((match->request->operand_count == 2) || (match->request->operand_count == 3));
     const ZyanU8 src_index = (match->request->operand_count == 3) ? 2 : 1;
-    const ZyanI8 dest_id = ZydisRegisterGetId(match->request->operands[0].reg.value);
-    const ZyanI8 src_id = ZydisRegisterGetId(match->request->operands[src_index].reg.value);
+    const ZyanI8 dest_id = ZydisRegisterLookupId(match->request->operands[0].reg.value);
+    const ZyanI8 src_id = ZydisRegisterLookupId(match->request->operands[src_index].reg.value);
     if ((dest_id <= 7) && (src_id > 7))
     {
         ++match->definition;
@@ -3943,7 +3944,7 @@ static void ZydisBuildRegisterOperand(const ZydisEncoderOperand *user_op,
         return;
     }
 
-    const ZydisRegisterClass reg_class = ZydisRegisterGetClass(user_op->reg.value);
+    const ZydisRegisterClass reg_class = ZydisRegisterLookupClass(user_op->reg.value);
     const ZyanU8 reg_id = ZydisGetPhysicalId(user_op->reg.value, reg_class);
     if ((reg_class == ZYDIS_REGCLASS_GPR8) &&
         (user_op->reg.value >= ZYDIS_REGISTER_SPL) &&
@@ -4065,8 +4066,8 @@ static void ZydisBuildMemoryOperand(ZydisEncoderInstructionMatch *match,
         }
     }
 
-    const ZyanU8 reg_base_id = (ZyanU8)ZydisRegisterGetId(user_op->mem.base);
-    const ZyanU8 reg_index_id = (ZyanU8)ZydisRegisterGetId(user_op->mem.index);
+    const ZyanU8 reg_base_id = (ZyanU8)ZydisRegisterLookupId(user_op->mem.base);
+    const ZyanU8 reg_index_id = (ZyanU8)ZydisRegisterLookupId(user_op->mem.index);
     instruction->disp_size = match->disp_size;
     switch (instruction->disp_size)
     {
