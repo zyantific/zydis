@@ -2265,15 +2265,13 @@ static void ZydisSetAttributes(ZydisDecoderState* state, ZydisDecodedInstruction
             }
         }
 
-        if (instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_NOTRACK)
+        if ((instruction->attributes & ZYDIS_ATTRIB_ACCEPTS_NOTRACK) &&
+            ZYDIS_DECODER_MODE_ACTIVE(state->decoder, ZYDIS_DECODER_MODE_CET) &&
+            (state->prefixes.offset_notrack >= 0))
         {
-            if (ZYDIS_DECODER_MODE_ACTIVE(state->decoder, ZYDIS_DECODER_MODE_CET) &&
-                (state->prefixes.offset_notrack >= 0))
-            {
-                instruction->attributes |= ZYDIS_ATTRIB_HAS_NOTRACK;
-                instruction->raw.prefixes[state->prefixes.offset_notrack].type =
-                    ZYDIS_PREFIX_TYPE_EFFECTIVE;
-            }
+            instruction->attributes |= ZYDIS_ATTRIB_HAS_NOTRACK;
+            instruction->raw.prefixes[state->prefixes.offset_notrack].type =
+                ZYDIS_PREFIX_TYPE_EFFECTIVE;
         }
 
         if (def->accepts_segment &&
