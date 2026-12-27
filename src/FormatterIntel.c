@@ -402,6 +402,43 @@ ZyanStatus ZydisFormatterIntelPrintDISP(const ZydisFormatter* formatter,
     return ZYAN_STATUS_SUCCESS;
 }
 
+/**
+ * Returns the size of a memory operand that is the instruction's only visible operand, or `0`,
+ * if the typecast has to stay off.
+ *
+ * `ZydisFormatterHelperGetExplicitSize` reports a size only where a second operand would not
+ * already imply it, and so treats an instruction with a single visible operand as self
+ * explanatory. Nothing implies the size there, though: with the memory operand as the whole
+ * operand list, `not [rax]` reads the same for a byte as it does for a quadword and an assembler
+ * has no way to pick one.
+ */
+static ZyanU32 ZydisFormatterIntelGetLoneOperandSize(const ZydisFormatterContext* context)
+{
+    ZYAN_ASSERT(context);
+    ZYAN_ASSERT(context->instruction);
+    ZYAN_ASSERT(context->operand);
+
+    if (context->instruction->operand_count_visible != 1)
+    {
+        return 0;
+    }
+
+    // The `far` keyword printed for a far branch target already carries the pointer size
+    if (context->instruction->meta.branch_type == ZYDIS_BRANCH_TYPE_FAR)
+    {
+        return 0;
+    }
+
+    // A typecast names the size of one scalar value. Block operands such as the cache line of
+    // `clflush` are reported as several elements and take no size qualifier
+    if (context->operand->element_count != 1)
+    {
+        return 0;
+    }
+
+    return context->operand->size;
+}
+
 ZyanStatus ZydisFormatterIntelPrintTypecast(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
 {
@@ -409,7 +446,13 @@ ZyanStatus ZydisFormatterIntelPrintTypecast(const ZydisFormatter* formatter,
     ZYAN_ASSERT(buffer);
     ZYAN_ASSERT(context);
 
-    switch (ZydisFormatterHelperGetExplicitSize(formatter, context, context->operand))
+    ZyanU32 size = ZydisFormatterHelperGetExplicitSize(formatter, context, context->operand);
+    if (!size)
+    {
+        size = ZydisFormatterIntelGetLoneOperandSize(context);
+    }
+
+    switch (size)
     {
     case   8: ZYDIS_BUFFER_APPEND_CASE(buffer, SIZE_8_INTEL,   formatter->case_typecasts); break;
     case  16: ZYDIS_BUFFER_APPEND_CASE(buffer, SIZE_16_INTEL,  formatter->case_typecasts); break;

@@ -77,6 +77,57 @@ static const LetterCaseTest LETTER_CASE_TESTS[] =
     },
 };
 
+typedef struct TypecastSizeTest_
+{
+    const char* name;
+    ZydisFormatterStyle style;
+    ZyanU8 length;
+    ZyanU8 data[6];
+    const char* expected;
+} TypecastSizeTest;
+
+// An instruction whose only visible operand is a memory operand has to print the size of that
+// operand, because nothing else in the output narrows it down
+static const TypecastSizeTest TYPECAST_SIZE_TESTS[] =
+{
+    {
+        "unary byte", ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0xF6, 0x10 }, "not byte ptr [rax]"
+    },
+    {
+        "unary dword", ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0xFF, 0x0E }, "dec dword ptr [rsi]"
+    },
+    {
+        "stack qword", ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0x8F, 0x00 }, "pop qword ptr [rax]"
+    },
+    {
+        "x87 double", ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0xDC, 0x02 }, "fadd qword ptr [rdx]"
+    },
+    {
+        "x87 extended", ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0xDB, 0x2B }, "fld tbyte ptr [rbx]"
+    },
+    {
+        "x87 integer word", ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0xDF, 0x1B },
+        "fistp word ptr [rbx]"
+    },
+    {
+        "masm unary byte", ZYDIS_FORMATTER_STYLE_INTEL_MASM, 2, { 0xF6, 0x10 },
+        "not byte ptr [rax]"
+    },
+    // A far branch target keeps the `far` keyword instead of a typecast
+    {
+        "far branch", ZYDIS_FORMATTER_STYLE_INTEL, 2, { 0xFF, 0x18 }, "call far [rax]"
+    },
+    // The cache line of `clflush` is a block of elements, not a scalar an assembler can size
+    {
+        "cache line", ZYDIS_FORMATTER_STYLE_INTEL, 3, { 0x0F, 0xAE, 0x38 }, "clflush [rax]"
+    },
+    // The `AT&T` suffix is unchanged: gas spells it per mnemonic (`fadds`, `fildll`) and takes
+    // none at all for `clflush` or `invlpg`, which a size to suffix mapping cannot express
+    {
+        "att unary byte", ZYDIS_FORMATTER_STYLE_ATT, 2, { 0xF6, 0x10 }, "not (%rax)"
+    },
+};
+
 static ZyanStatus SkipOperand(const ZydisFormatter* formatter,
     ZydisFormatterBuffer* buffer, ZydisFormatterContext* context)
 {
@@ -184,10 +235,41 @@ static ZyanStatus TestLetterCase(ZyanBool* passed)
     return ZYAN_STATUS_SUCCESS;
 }
 
+static ZyanStatus TestTypecastSize(ZyanBool* passed)
+{
+    ZydisDecoder decoder;
+    ZYAN_CHECK(ZydisDecoderInit(&decoder, ZYDIS_MACHINE_MODE_LONG_64, ZYDIS_STACK_WIDTH_64));
+
+    for (ZyanUSize i = 0; i < ZYAN_ARRAY_LENGTH(TYPECAST_SIZE_TESTS); ++i)
+    {
+        const TypecastSizeTest* test = &TYPECAST_SIZE_TESTS[i];
+        ZydisDecodedInstruction instruction;
+        ZydisDecodedOperand operands[ZYDIS_MAX_OPERAND_COUNT];
+        ZYAN_CHECK(ZydisDecoderDecodeFull(&decoder, test->data, test->length, &instruction,
+            operands));
+
+        ZydisFormatter formatter;
+        ZYAN_CHECK(ZydisFormatterInit(&formatter, test->style));
+
+        char formatted[OUTPUT_SIZE];
+        char tokenized[OUTPUT_SIZE];
+        ZYAN_CHECK(FormatAndTokenize(&formatter, &instruction, operands, formatted, tokenized));
+
+        if (ZYAN_STRCMP(formatted, test->expected) || ZYAN_STRCMP(tokenized, test->expected))
+        {
+            ZYAN_PRINTF("%s: expected '%s', formatted '%s', tokenized '%s'\n", test->name,
+                test->expected, formatted, tokenized);
+            *passed = ZYAN_FALSE;
+        }
+    }
+    return ZYAN_STATUS_SUCCESS;
+}
+
 int main(void)
 {
     ZyanBool passed = ZYAN_TRUE;
     ZYAN_CHECK(TestSkipOperand(&passed));
     ZYAN_CHECK(TestLetterCase(&passed));
+    ZYAN_CHECK(TestTypecastSize(&passed));
     return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }
