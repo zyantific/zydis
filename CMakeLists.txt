@@ -44,6 +44,9 @@ option(ZYDIS_FEATURE_SEGMENT
     ON)
 
 # Build configuration
+option(ZYDIS_INSTALL
+    "Generate install rules for Zydis"
+    ON)
 option(ZYDIS_BUILD_SHARED_LIB
     "Build shared library"
     OFF)
@@ -296,21 +299,23 @@ write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/zydis-config-version.cmake"
     COMPATIBILITY SameMajorVersion
 )
-install(FILES
-    "${CMAKE_CURRENT_BINARY_DIR}/zydis-config.cmake"
-    "${CMAKE_CURRENT_BINARY_DIR}/zydis-config-version.cmake"
-    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/zydis"
-)
+if (ZYDIS_INSTALL)
+    install(FILES
+        "${CMAKE_CURRENT_BINARY_DIR}/zydis-config.cmake"
+        "${CMAKE_CURRENT_BINARY_DIR}/zydis-config-version.cmake"
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/zydis"
+    )
 
-install(TARGETS "Zydis"
-    EXPORT "zydis-targets"
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(EXPORT "zydis-targets"
-    NAMESPACE "Zydis::"
-    DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/zydis")
-install(DIRECTORY "include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    install(TARGETS "Zydis"
+        EXPORT "zydis-targets"
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(EXPORT "zydis-targets"
+        NAMESPACE "Zydis::"
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/zydis")
+    install(DIRECTORY "include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif ()
 
 function (_maybe_set_emscripten_cfg target)
     if (EMSCRIPTEN)
@@ -377,7 +382,9 @@ if (ZYDIS_BUILD_TOOLS AND NOT ZYAN_NO_LIBC)
         zyan_set_common_flags("ZydisDisasm")
         zyan_maybe_enable_wpo("ZydisDisasm")
         _maybe_set_emscripten_cfg("ZydisDisasm")
-        install(TARGETS "ZydisDisasm" RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+        if (ZYDIS_INSTALL)
+            install(TARGETS "ZydisDisasm" RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+        endif ()
 
         add_executable("ZydisFuzzDecoder"
             "tools/ZydisFuzzDecoder.c"
@@ -445,7 +452,9 @@ if (ZYDIS_BUILD_TOOLS AND NOT ZYAN_NO_LIBC)
         zyan_set_common_flags("ZydisInfo")
         zyan_maybe_enable_wpo("ZydisInfo")
         _maybe_set_emscripten_cfg("ZydisInfo")
-        install(TARGETS "ZydisInfo" RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+        if (ZYDIS_INSTALL)
+            install(TARGETS "ZydisInfo" RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+        endif ()
     endif ()
 endif ()
 
@@ -496,11 +505,13 @@ if (ZYDIS_BUILD_DOXYGEN)
 
         doxygen_add_docs(ZydisDoc ${DOC_PATHS} ALL)
 
-        install(
-            DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/html/"
-            DESTINATION "${CMAKE_INSTALL_DOCDIR}/api"
-            COMPONENT Documentation
-        )
+        if (ZYDIS_INSTALL)
+            install(
+                DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/html/"
+                DESTINATION "${CMAKE_INSTALL_DOCDIR}/api"
+                COMPONENT Documentation
+            )
+        endif ()
     else ()
         message("Can't generate documentation, Doxygen not found.")
     endif ()
@@ -521,7 +532,9 @@ if (ZYDIS_BUILD_MAN)
                 "--output-dir=${CMAKE_CURRENT_BINARY_DIR}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/man/${MAN_NAME}.ronn"
         )
-        install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${MAN_NAME}" DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
+        if (ZYDIS_INSTALL)
+            install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${MAN_NAME}" DESTINATION "${CMAKE_INSTALL_MANDIR}/man1")
+        endif ()
     endforeach()
     add_custom_target(man ALL DEPENDS ${MAN_NAMES})
 endif ()
